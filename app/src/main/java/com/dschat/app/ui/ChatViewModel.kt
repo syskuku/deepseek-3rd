@@ -12,22 +12,27 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dschat.app.BuildConfig
 import com.dschat.app.DeepSeekApp
+import com.dschat.app.data.AiProvider
 import com.dschat.app.data.ChatMessage
 import com.dschat.app.data.ContextCompressor
 import com.dschat.app.data.ContextSummary
 import com.dschat.app.data.FileMeta
 import com.dschat.app.data.HistoryArchive
+import com.dschat.app.data.ModelOption
 import com.dschat.app.data.ReplyBlock
 import com.dschat.app.data.SearchResult
 import com.dschat.app.data.Session
 import com.dschat.app.data.SessionMeta
 import com.dschat.app.data.SessionJson
 import com.dschat.app.data.SessionStore
+import com.dschat.app.data.ThinkingLevels
+import com.dschat.app.ui.theme.MiSansDownloader
 import com.dschat.app.net.ApiCondition
 import com.dschat.app.net.ApiError
 import com.dschat.app.net.ApiErrorKind
 import com.dschat.app.net.AttachmentRules
 import com.dschat.app.net.DeepSeekClient
+import com.dschat.app.net.ProviderClient
 import com.dschat.app.net.RequestBuilder
 import com.dschat.app.net.StreamEvent
 import com.dschat.app.net.SummaryApi
@@ -35,6 +40,7 @@ import com.dschat.app.net.UpdateChecker
 import com.dschat.app.net.classifyError
 import com.dschat.app.net.isRetryable
 import com.dschat.app.speech.TtsPlayer
+import com.dschat.app.util.AppLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,6 +52,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -81,7 +88,30 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val _streamingSessionId = MutableStateFlow<String?>(null)
     val streamingSessionId: StateFlow<String?> = _streamingSessionId
 
-    private val _thinking = MutableStateFlow(settings.thinking)
+    private val _provider = MutableStateFlow(AiProvider.fromId(settings.providerId))
+    val provider: StateFlow<AiProvider> = _provider
+
+    private val _model = MutableStateFlow(settings.modelFor(_provider.value))
+    val model: StateFlow<String> = _model
+
+    private val _models = MutableStateFlow<List<ModelOption>>(emptyList())
+    val models: StateFlow<List<ModelOption>> = _models
+
+    private val _modelsLoading = MutableStateFlow(false)
+    val modelsLoading: StateFlow<Boolean> = _modelsLoading
+
+    private val _modelsError = MutableStateFlow<String?>(null)
+    val modelsError: StateFlow<String?> = _modelsError
+
+    private val _thinkingLevel = MutableStateFlow(ThinkingLevels.normalize(_provider.value, settings.thinkingLevel))
+    val thinkingLevel: StateFlow<String> = _thinkingLevel
+
+    private val _customBaseUrl = MutableStateFlow(settings.customBaseUrl)
+    val customBaseUrl: StateFlow<String> = _customBaseUrl
+
+    private val _thinking = MutableStateFlow(
+        ThinkingLevels.normalize(_provider.value, settings.thinkingLevel) != ThinkingLevels.OFF,
+    )
     val thinking: StateFlow<Boolean> = _thinking
 
     private val _search = MutableStateFlow(settings.search)
@@ -89,6 +119,63 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _theme = MutableStateFlow(settings.theme)
     val theme: StateFlow<String> = _theme
+
+    private val _themeColor = MutableStateFlow(settings.themeColor)
+    val themeColor: StateFlow<String> = _themeColor
+
+    private val _fontChoice = MutableStateFlow(settings.fontChoice)
+    val fontChoice: StateFlow<String> = _fontChoice
+
+    /** 字体下载/选择后递增，触发 Compose 与 WebView 重新读取字体。 */
+    private val _fontRevision = MutableStateFlow(0)
+    val fontRevision: StateFlow<Int> = _fontRevision
+
+    private val _fontDownloading = MutableStateFlow(false)
+    val fontDownloading: StateFlow<Boolean> = _fontDownloading
+
+    private val _fontProgress = MutableStateFlow(0f)
+    val fontProgress: StateFlow<Float> = _fontProgress
+
+    private val _fontError = MutableStateFlow<String?>(null)
+    val fontError: StateFlow<String?> = _fontError
+
+    private val _greetingLogo = MutableStateFlow(settings.showGreetingLogo)
+    val greetingLogo: StateFlow<Boolean> = _greetingLogo
+
+    private val _iconChoice = MutableStateFlow(settings.iconChoice)
+    val iconChoice: StateFlow<String> = _iconChoice
+
+    private val _background = MutableStateFlow(
+        AppBackgroundConfig(
+            path = settings.backgroundPath,
+            opacity = settings.backgroundOpacity,
+            zoom = settings.backgroundZoom,
+            offsetX = settings.backgroundOffsetX,
+            offsetY = settings.backgroundOffsetY,
+            blurRadius = settings.backgroundBlurRadius,
+        ),
+    )
+    val background: StateFlow<AppBackgroundConfig> = _background
+
+    private val _inputBox = MutableStateFlow(
+        InputBoxConfig(
+            custom = settings.customInputBox,
+            opacity = settings.inputOpacity,
+            blurEnabled = settings.inputBlurEnabled,
+            blurRadius = settings.inputBlurRadius,
+        ),
+    )
+    val inputBox: StateFlow<InputBoxConfig> = _inputBox
+
+    private val _sidebar = MutableStateFlow(
+        SidebarConfig(
+            custom = settings.customSidebar,
+            opacity = settings.sidebarOpacity,
+            blurEnabled = settings.sidebarBlurEnabled,
+            blurRadius = settings.sidebarBlurRadius,
+        ),
+    )
+    val sidebar: StateFlow<SidebarConfig> = _sidebar
 
     private val _hasApiKey = MutableStateFlow(settings.apiKey != null)
     val hasApiKey: StateFlow<Boolean> = _hasApiKey
@@ -128,27 +215,360 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun stopReadAloud() = tts.stop()
 
     private var streamJob: Job? = null
+    private var modelsJob: Job? = null
     private var lastSaveAt = 0L
 
     init {
-        viewModelScope.launch { _sessions.value = store.listMetas() }
+        viewModelScope.launch {
+            _sessions.value = store.listMetas()
+            if (_provider.value != AiProvider.DEEPSEEK &&
+                !settings.providerKey(_provider.value).isNullOrBlank()
+            ) {
+                // 启动时如果上次停在第三方服务商，后台刷新模型列表；失败不打扰用户。
+                refreshModels(showErrors = false)
+            }
+        }
     }
 
     fun toast(message: String) { _toast.tryEmit(message) }
 
     // ------------------------------------------------------------ settings
 
+    /** 旧入口：仅校验并更新 DeepSeek Key（保持向后兼容）。 */
     suspend fun verifyAndSaveApiKey(key: String) {
-        DeepSeekClient.verifyApiKey(key)
-        settings.apiKey = key
+        val ds = key.trim()
+        if (ds.isBlank()) throw ApiError(ApiErrorKind.HTTP, "DeepSeek API Key 不能为空", 401)
+        DeepSeekClient.verifyApiKey(ds)
+        val list = ProviderClient.fetchModels(AiProvider.DEEPSEEK, ds)
+        settings.apiKey = ds
         _hasApiKey.value = true
+        _models.value = list
+        _modelsError.value = null
+        if (_provider.value == AiProvider.DEEPSEEK) {
+            val chosen = pickModel(AiProvider.DEEPSEEK, list)
+            settings.setModelFor(AiProvider.DEEPSEEK, chosen)
+            _model.value = chosen
+            applyThinkingLevel(AiProvider.DEEPSEEK)
+        }
     }
+
+    /**
+     * 首次填写 / 切换服务商：DeepSeek Key 始终必填（联网搜索、语音与朗读依赖它），
+     * 选择其他服务商时还要验证该服务商 Key 并拉取模型列表。全部验证成功后一次性保存。
+     */
+    suspend fun verifyAndSaveKeys(
+        deepseekKey: String,
+        target: AiProvider,
+        providerKey: String,
+        customBaseUrl: String,
+    ): List<ModelOption> {
+        val ds = deepseekKey.trim()
+        if (ds.isBlank()) throw ApiError(ApiErrorKind.HTTP, "DeepSeek API Key 不能为空", 401)
+        val cleanedBase = ProviderClient.cleanBaseUrl(target, customBaseUrl)
+        if (target.isCustom && cleanedBase.isBlank()) {
+            throw ApiError(ApiErrorKind.PROTOCOL, "请填写自定义 API 地址（例如 https://api.openai.com/v1）")
+        }
+        // 先校验必填的 DeepSeek Key，避免在未满足前置条件时保存任何配置。
+        try {
+            DeepSeekClient.verifyApiKey(ds)
+        } catch (e: Throwable) {
+            throw providerScopedError(e, "DeepSeek API Key")
+        }
+        val effective = if (target == AiProvider.DEEPSEEK) ds else providerKey.trim()
+        if (effective.isBlank()) throw ApiError(ApiErrorKind.HTTP, "请填写 ${target.label} 的 API Key", 401)
+        val list = try {
+            ProviderClient.fetchModels(target, effective, cleanedBase)
+        } catch (e: Throwable) {
+            throw providerScopedError(e, target.label)
+        }
+        if (list.isEmpty()) throw ApiError(ApiErrorKind.PROTOCOL, "${target.label} 返回的模型列表为空，请检查 Key 与接口地址")
+
+        // 验证全部通过后再保存。
+        settings.apiKey = ds
+        _hasApiKey.value = true
+        if (target != AiProvider.DEEPSEEK) settings.setProviderKey(target, effective)
+        if (target == AiProvider.CUSTOM) {
+            settings.customBaseUrl = cleanedBase
+            _customBaseUrl.value = cleanedBase
+        }
+        settings.providerId = target.id
+        _provider.value = target
+        val chosen = pickModel(target, list)
+        settings.setModelFor(target, chosen)
+        _model.value = chosen
+        _models.value = list
+        _modelsError.value = null
+        applyThinkingLevel(target)
+        AppLog.log("provider", "verified provider=${target.id} models=${list.size} model=$chosen")
+        return list
+    }
+
+    /** 校验失败时带上具体是哪一把 Key，避免 DeepSeek Key 出错却显示外部服务商的名字。 */
+    private fun providerScopedError(e: Throwable, label: String): Throwable {
+        if (e is CancellationException) return e
+        if (e !is ApiError) return e
+        val msg = e.message?.takeIf { it.isNotBlank() } ?: "校验失败"
+        if (msg.contains(label)) return e
+        return ApiError(e.kind, "$label：$msg", e.status)
+    }
+
+    private fun pickModel(target: AiProvider, list: List<ModelOption>): String {
+        val existing = settings.modelFor(target)
+        val default = target.defaultModel
+        return when {
+            existing.isNotBlank() && list.any { it.id == existing } -> existing
+            default.isNotBlank() && list.any { it.id == default } -> default
+            list.isNotEmpty() -> list.first().id
+            else -> default
+        }
+    }
+
+    private fun applyThinkingLevel(target: AiProvider) {
+        val level = ThinkingLevels.normalize(target, settings.thinkingLevel)
+        settings.thinkingLevel = level
+        _thinkingLevel.value = level
+        _thinking.value = level != ThinkingLevels.OFF
+    }
+
+    fun savedKey(provider: AiProvider): String = settings.providerKey(provider) ?: ""
 
     fun currentApiKey(): String = settings.apiKey ?: ""
 
-    fun setThinking(value: Boolean) { _thinking.value = value; settings.thinking = value }
+    fun setThinking(value: Boolean) {
+        val level = if (value) ThinkingLevels.HIGH else ThinkingLevels.OFF
+        setThinkingLevel(level)
+    }
+
+    fun setThinkingLevel(value: String) {
+        val level = ThinkingLevels.normalize(_provider.value, value)
+        settings.thinkingLevel = level
+        _thinkingLevel.value = level
+        _thinking.value = level != ThinkingLevels.OFF
+    }
+
+    /** 聊天页 / 设置页切换当前服务商。没有该服务商 Key 时返回 false，由 UI 引导填写。 */
+    fun selectProvider(target: AiProvider): Boolean {
+        if (_streamingSessionId.value != null) {
+            toast("正在回复中，请先停止当前回复")
+            return false
+        }
+        if (target == _provider.value) return true
+        if (settings.providerKey(target).isNullOrBlank()) {
+            toast("请先填写 ${target.label} 的 API Key")
+            return false
+        }
+        if (target.isCustom && ProviderClient.cleanBaseUrl(target, settings.customBaseUrl).isBlank()) {
+            toast("请先填写自定义 API 地址")
+            return false
+        }
+        settings.providerId = target.id
+        _provider.value = target
+        _model.value = settings.modelFor(target)
+        _models.value = emptyList()
+        _modelsError.value = null
+        applyThinkingLevel(target)
+        refreshModels(showErrors = false)
+        return true
+    }
+
+    /** 从服务商 /models 拉取模型列表（需联网）。 */
+    fun refreshModels(showErrors: Boolean = true) {
+        if (modelsJob?.isActive == true) return
+        val target = _provider.value
+        val key = settings.providerKey(target)
+        if (key.isNullOrBlank()) {
+            _modelsError.value = "请先填写 ${target.label} 的 API Key"
+            if (showErrors) toast("请先填写 ${target.label} 的 API Key")
+            return
+        }
+        val base = ProviderClient.cleanBaseUrl(target, settings.customBaseUrl)
+        if (target.isCustom && base.isBlank()) {
+            _modelsError.value = "请先填写自定义 API 地址"
+            if (showErrors) toast("请先填写自定义 API 地址")
+            return
+        }
+        modelsJob = viewModelScope.launch {
+            _modelsLoading.value = true
+            _modelsError.value = null
+            try {
+                val list = ProviderClient.fetchModels(target, key, base)
+                if (_provider.value != target) return@launch
+                if (list.isEmpty()) throw ApiError(ApiErrorKind.PROTOCOL, "模型列表为空")
+                _models.value = list
+                val chosen = pickModel(target, list)
+                if (chosen.isNotBlank()) {
+                    settings.setModelFor(target, chosen)
+                    _model.value = chosen
+                }
+                AppLog.log("provider", "models loaded provider=${target.id} count=${list.size} selected=$chosen")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _modelsError.value = errorMessage(e, target)
+                AppLog.log("provider", "models FAILED provider=${target.id}: ${e.message}")
+                if (showErrors) toast("获取模型列表失败：${errorMessage(e, target)}")
+            } finally {
+                _modelsLoading.value = false
+            }
+        }
+    }
+
+    fun selectModel(modelId: String) {
+        val id = modelId.trim()
+        if (id.isBlank()) return
+        val target = _provider.value
+        settings.setModelFor(target, id)
+        _model.value = id
+        AppLog.log("provider", "model selected provider=${target.id} model=$id")
+    }
+
     fun setSearch(value: Boolean) { _search.value = value; settings.search = value }
     fun setTheme(value: String) { _theme.value = value; settings.theme = value }
+    fun setThemeColor(value: String) { _themeColor.value = value; settings.themeColor = value }
+
+    fun setFontChoice(value: String) {
+        val normalized = if (value == "misans") "misans" else "system"
+        settings.fontChoice = normalized
+        _fontChoice.value = normalized
+        _fontRevision.value += 1
+    }
+
+    fun downloadMiSans() {
+        if (_fontDownloading.value) return
+        _fontDownloading.value = true
+        _fontProgress.value = 0f
+        _fontError.value = null
+        viewModelScope.launch {
+            try {
+                MiSansDownloader.download(getApplication<DeepSeekApp>()) { p -> _fontProgress.value = p }
+                settings.fontChoice = "misans"
+                _fontChoice.value = "misans"
+                _fontRevision.value += 1
+                _fontProgress.value = 1f
+                toast("MiSans 字体已下载并启用")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _fontError.value = e.message ?: "字体下载失败，请稍后重试"
+                toast(_fontError.value ?: "字体下载失败")
+            } finally {
+                _fontDownloading.value = false
+            }
+        }
+    }
+
+    fun setGreetingLogo(value: Boolean) {
+        settings.showGreetingLogo = value
+        _greetingLogo.value = value
+    }
+
+    fun setIconChoice(value: String) {
+        settings.iconChoice = value
+        _iconChoice.value = value
+    }
+
+    fun importBackground(uri: Uri) {
+        viewModelScope.launch {
+            try {
+                val app = getApplication<DeepSeekApp>()
+                val oldPath = settings.backgroundPath
+                // 每次换成新的独立文件名，Compose 的 remember(path) 才会重新解码；
+                // 旧图在新图保存成功后删除，避免旧图残留或同路径缓存导致换不上。
+                val file = java.io.File(app.filesDir, "chat_background_${System.currentTimeMillis()}.img")
+                val input = app.contentResolver.openInputStream(uri)
+                    ?: throw java.io.IOException("无法读取图片")
+                input.use { inp -> file.outputStream().use { out -> inp.copyTo(out) } }
+                if (file.length() < 32) throw java.io.IOException("图片无效")
+                if (oldPath.isNotBlank() && oldPath != file.absolutePath) {
+                    runCatching { java.io.File(oldPath).delete() }
+                }
+                settings.backgroundPath = file.absolutePath
+                settings.backgroundZoom = 1f
+                settings.backgroundOffsetX = 0f
+                settings.backgroundOffsetY = 0f
+                _background.value = _background.value.copy(
+                    path = file.absolutePath, zoom = 1f, offsetX = 0f, offsetY = 0f,
+                )
+                toast("背景已设置，可调整背景蒙版不透明度")
+            } catch (e: Exception) {
+                toast(e.message ?: "背景设置失败")
+            }
+        }
+    }
+
+    fun setBackgroundOpacity(value: Float) {
+        val v = value.coerceIn(0f, 1f)
+        settings.backgroundOpacity = v
+        _background.value = _background.value.copy(opacity = v)
+    }
+
+    fun setBackgroundBlurRadius(value: Float) {
+        val v = value.coerceIn(0f, 40f)
+        settings.backgroundBlurRadius = v
+        _background.value = _background.value.copy(blurRadius = v)
+    }
+
+    fun setBackgroundTransform(zoom: Float, offsetX: Float, offsetY: Float) {
+        val x = offsetX.coerceIn(-0.4f, 0.4f)
+        val y = offsetY.coerceIn(-0.4f, 0.4f)
+        // 平移会让图片边缘露底：自动把缩放下限抬到刚好铺满。
+        val z = maxOf(zoom, 1f + 2f * maxOf(kotlin.math.abs(x), kotlin.math.abs(y))).coerceIn(1f, 4f)
+        settings.backgroundZoom = z
+        settings.backgroundOffsetX = x
+        settings.backgroundOffsetY = y
+        _background.value = _background.value.copy(zoom = z, offsetX = x, offsetY = y)
+    }
+
+    fun clearBackground() {
+        val oldPath = settings.backgroundPath
+        if (oldPath.isNotBlank()) runCatching { java.io.File(oldPath).delete() }
+        settings.backgroundPath = ""
+        _background.value = _background.value.copy(path = "", zoom = 1f, offsetX = 0f, offsetY = 0f)
+    }
+
+    fun setInputCustom(value: Boolean) {
+        settings.customInputBox = value
+        _inputBox.value = _inputBox.value.copy(custom = value)
+    }
+
+    fun setInputOpacity(value: Float) {
+        val v = value.coerceIn(0.1f, 1f)
+        settings.inputOpacity = v
+        _inputBox.value = _inputBox.value.copy(opacity = v)
+    }
+
+    fun setInputBlurEnabled(value: Boolean) {
+        settings.inputBlurEnabled = value
+        _inputBox.value = _inputBox.value.copy(blurEnabled = value)
+    }
+
+    fun setInputBlurRadius(value: Float) {
+        val v = value.coerceIn(0f, 40f)
+        settings.inputBlurRadius = v
+        _inputBox.value = _inputBox.value.copy(blurRadius = v)
+    }
+
+    fun setSidebarCustom(value: Boolean) {
+        settings.customSidebar = value
+        _sidebar.value = _sidebar.value.copy(custom = value)
+    }
+
+    fun setSidebarOpacity(value: Float) {
+        val v = value.coerceIn(0.1f, 1f)
+        settings.sidebarOpacity = v
+        _sidebar.value = _sidebar.value.copy(opacity = v)
+    }
+
+    fun setSidebarBlurEnabled(value: Boolean) {
+        settings.sidebarBlurEnabled = value
+        _sidebar.value = _sidebar.value.copy(blurEnabled = value)
+    }
+
+    fun setSidebarBlurRadius(value: Float) {
+        val v = value.coerceIn(0f, 40f)
+        settings.sidebarBlurRadius = v
+        _sidebar.value = _sidebar.value.copy(blurRadius = v)
+    }
 
     // ------------------------------------------------------------ sessions
 
@@ -279,13 +699,29 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------------------------------------------------------------ chat
 
+    /** 取当前服务商的 Key 与模型；缺失时提示用户（DeepSeek Key 为全局必填）。 */
+    private fun requestConfigOrToast(): Triple<AiProvider, String, String>? {
+        val target = _provider.value
+        val key = settings.providerKey(target)
+        if (key.isNullOrBlank()) {
+            toast(if (target == AiProvider.DEEPSEEK) "请先设置 API Key" else "请先在设置中填写 ${target.label} 的 API Key")
+            return null
+        }
+        val model = _model.value.ifBlank { settings.modelFor(target) }
+        if (model.isBlank()) {
+            toast("请先在聊天页选择模型")
+            return null
+        }
+        return Triple(target, key, model)
+    }
+
     fun send(text: String) {
         val content = text.trim()
         val drafts = _drafts.value
         if ((content.isEmpty() && drafts.isEmpty()) || _streamingSessionId.value != null) return
         if (_compressing.value) { toast("正在压缩上下文，请稍候"); return }
-        val apiKey = settings.apiKey
-        if (apiKey == null) { toast("请先设置 API Key"); return }
+        val config = requestConfigOrToast() ?: return
+        val (target, apiKey, model) = config
         stopReadAloud()
 
         val now = System.currentTimeMillis()
@@ -309,12 +745,14 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         // 取链接后的副本进入流式状态机，避免回写时覆盖树字段
         val linkedUser = session.messages.first { it.id == userMsg.id }
         val linkedAssistant = session.messages.first { it.id == assistant.id }
-        startStream(session, linkedUser, linkedAssistant, prefix = null, apiKey = apiKey)
+        startStream(session, linkedUser, linkedAssistant, prefix = null, apiKey = apiKey,
+            provider = target, model = model, level = _thinkingLevel.value)
     }
 
     /** 语音识别后直接发送（不经文本框） */
     fun sendVoice(wav: ByteArray) {
-        val apiKey = settings.apiKey ?: return
+        // DeepSeek 语音接口始终使用 DeepSeek Key，与当前对话服务商无关。
+        val apiKey = settings.apiKey ?: run { toast("请先填写 DeepSeek API Key"); return }
         viewModelScope.launch {
             try {
                 val text = com.dschat.app.net.SpeechApi.transcribe(apiKey, wav).trim()
@@ -330,7 +768,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun editUserMessage(messageId: String, newContent: String) {
         val session = _active.value?.normalized() ?: return
         if (_streamingSessionId.value != null || _compressing.value) return
-        val apiKey = settings.apiKey ?: return
+        val config = requestConfigOrToast() ?: return
+        val (target, apiKey, model) = config
         val original = session.messages.find { it.id == messageId } ?: return
         if (original.role != "user") return
         val content = newContent.trim()
@@ -361,14 +800,16 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         )
         _active.value = base
         upsertMeta(base)
-        startStream(base, linkedUser, linkedAssistant, prefix = null, apiKey = apiKey)
+        startStream(base, linkedUser, linkedAssistant, prefix = null, apiKey = apiKey,
+            provider = target, model = model, level = _thinkingLevel.value)
     }
 
     /** 重新生成：在同一提问下新建兄弟分支（官方 appendBranch 语义） */
     fun regenerate(assistantId: String) {
         val session = _active.value?.normalized() ?: return
         if (_streamingSessionId.value != null || _compressing.value) return
-        val apiKey = settings.apiKey ?: return
+        val config = requestConfigOrToast() ?: return
+        val (target, apiKey, model) = config
         val original = session.messages.find { it.id == assistantId } ?: return
         if (original.role != "assistant") return
         val question = session.messages.find { it.id == original.parentId } ?: return
@@ -377,7 +818,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val now = System.currentTimeMillis()
         val assistant = ChatMessage(
             SessionStore.newId(), "assistant", now,
-            status = "streaming", thinking = original.thinking, search = original.search,
+            status = "streaming", thinking = _thinking.value, search = _search.value,
             parentId = question.id,
         )
         val base = session.copy(
@@ -388,7 +829,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         )
         _active.value = base
         upsertMeta(base)
-        startStream(base, question, assistant, prefix = null, apiKey = apiKey)
+        startStream(base, question, assistant, prefix = null, apiKey = apiKey,
+            provider = target, model = model, level = _thinkingLevel.value)
     }
 
     /** 切换消息版本（官方 selectVersion） */
@@ -420,7 +862,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     fun continueLast() {
         val session = _active.value?.normalized() ?: return
         if (_streamingSessionId.value != null || _compressing.value) return
-        val apiKey = settings.apiKey ?: return
+        val config = requestConfigOrToast() ?: return
+        val (target, apiKey, model) = config
         val visible = session.visibleMessages()
         val last = visible.lastOrNull() ?: return
         val canContinue = last.role == "assistant" &&
@@ -432,7 +875,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         val assistant = last.copy(status = "streaming")
         val base = session.replaceMessage(assistant)
         _active.value = base
-        startStream(base, question, assistant, prefix = last, apiKey = apiKey)
+        startStream(base, question, assistant, prefix = last, apiKey = apiKey,
+            provider = target, model = model, level = _thinkingLevel.value)
     }
 
     /** 手动压缩当前对话的更早上下文（也用于验证压缩效果） */
@@ -549,8 +993,13 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         assistant: ChatMessage,
         prefix: ChatMessage?,
         apiKey: String,
+        provider: AiProvider,
+        model: String,
+        level: String,
     ) {
         val sessionId = base.id
+        // DeepSeek Key 始终必填：上下文压缩、语音与朗读都使用它。
+        val deepSeekKey = settings.apiKey
         _streamingSessionId.value = sessionId
         streamJob = viewModelScope.launch {
             var reply = assistant
@@ -562,6 +1011,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
             var finished = false
             var currentBase = base
             var lastUsageTotal = 0
+            var searchPreflightDone = false
+            var deepSeekSearchContext: String? = null
 
             fun pushReply() {
                 updateActive { s ->
@@ -587,7 +1038,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         toast("上下文接近上限，正在压缩更早的对话…")
                         try {
                             val summaryText = withContext(Dispatchers.IO) {
-                                SummaryApi.summarize(apiKey, plan.transcript)
+                                if (deepSeekKey.isNullOrBlank()) throw ApiError(ApiErrorKind.HTTP, "DeepSeek API Key 不可用", 401)
+                                SummaryApi.summarize(deepSeekKey, plan.transcript)
                             }.trim()
                             if (summaryText.isNotBlank()) {
                                 currentBase = currentBase.copy(
@@ -630,20 +1082,197 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         val appliedSummary = ContextCompressor.apply(currentBase, history)
                         val requestHistory = appliedSummary?.history ?: history
                         val summaryText = appliedSummary?.summary
-                        // 补传附件；个别图片上传失败时跳过该图，不阻断整次发送
-                        currentBase = ensureUploaded(currentBase, requestHistory + liveQuestion)
-                        _active.value = currentBase
+                        // DeepSeek 原生接口才需要 Files API 预上传；外部服务商直接读取本地附件内联。
+                        if (provider == AiProvider.DEEPSEEK) {
+                            // 补传附件；个别图片上传失败时跳过该图，不阻断整次发送
+                            currentBase = ensureUploaded(currentBase, requestHistory + liveQuestion)
+                            _active.value = currentBase
+                        }
                         // 重要：补传后 serverId 落在 currentBase 的新副本上，
                         // 必须从更新后的会话重建历史/提问，否则请求里没有 image 块，模型读不到图片
                         val byId = currentBase.messages.associateBy { it.id }
                         val freshHistory = requestHistory.mapNotNull { byId[it.id] }
                         val freshQuestion = byId[question.id] ?: liveQuestion
-                        val messages = RequestBuilder.toRequestMessages(freshHistory, freshQuestion, prefix, reply.thinking)
-                        val hasFiles = RequestBuilder.hasFileBlocks(freshHistory, freshQuestion)
-                        val body = RequestBuilder.buildBody(messages, reply.thinking, reply.search, requestTitle && currentBase.title.isBlank(), summary = summaryText)
-                        com.dschat.app.util.AppLog.log("send", "session=$sessionId thinking=${reply.thinking} search=${reply.search} historyRounds=${history.size / 2} hasFiles=$hasFiles qFiles=${freshQuestion.files.count { it.serverId != null }} attempt=$attempt")
+                        val serverToolsAvailable = deepSeekServerToolsAvailable(provider, model)
+                        // OpenAI Chat 兼容协议（OpenRouter/Vercel/OpenCode/小米/Command Code 非 Claude）
+                        // 把联网搜索作为真正的 function tool 交给模型自行调用；其他协议暂用
+                        // DeepSeek flash 预搜索补充资料。
+                        val usesProviderSearchTool =
+                            provider.protocol == com.dschat.app.data.ProviderProtocol.OPENAI_CHAT ||
+                                (provider.protocol == com.dschat.app.data.ProviderProtocol.COMMAND_CODE &&
+                                    !model.startsWith("claude", ignoreCase = true))
+                        // 除 DeepSeek flash 原生搜索外，其他服务商与 DeepSeek 非 flash 模型
+                        // 在开启“智能搜索”时先用必填的 DeepSeek Key 调 deepseek-flash
+                        // 联网搜索，再将来源与事实要点交给所选模型作答。DeepSeek Key
+                        // 不额外收取 DeepSeek API 对话费用（只产生 flash 搜索请求的费用）。
+                        if (reply.search && !serverToolsAvailable && !usesProviderSearchTool && !searchPreflightDone) {
+                            searchPreflightDone = true
+                            val searchQuery = freshQuestion.content.trim()
+                            val dsSearchKey = deepSeekKey
+                            if (searchQuery.isNotEmpty() && !dsSearchKey.isNullOrBlank()) {
+                                var searchBlock = ReplyBlock.Search(status = "WIP")
+                                val searchSlot = reply.blocks.size
+                                reply = reply.copy(blocks = reply.blocks + searchBlock)
+                                pushReply()
+                                val searchText = StringBuilder()
+                                var searchFailed = false
+                                try {
+                                    DeepSeekClient.streamMessage(
+                                        dsSearchKey,
+                                        RequestBuilder.buildSearchOnlyBody(searchQuery),
+                                        false,
+                                    ).collect { event ->
+                                        when (event) {
+                                            is StreamEvent.BlockStart -> {
+                                                val type = event.block.str("type").orEmpty()
+                                                if (type == "server_tool_use" &&
+                                                    (event.block.str("kind") == "search" ||
+                                                        event.block.str("kind") == "deep_search")
+                                                ) {
+                                                    val queries = event.block["input"]?.jsonObject
+                                                        ?.get("queries")?.jsonArray
+                                                        ?.mapNotNull {
+                                                            runCatching { it.jsonPrimitive.content }.getOrNull()
+                                                        } ?: emptyList()
+                                                    searchBlock = searchBlock.copy(queries = queries)
+                                                    reply = reply.copy(
+                                                        blocks = reply.blocks.toMutableList().also {
+                                                            if (searchSlot in it.indices) it[searchSlot] = searchBlock
+                                                        },
+                                                    )
+                                                    pushReply()
+                                                } else if (type == "web_search_tool_result") {
+                                                    val content = event.block["content"] as? JsonArray
+                                                    val results = content?.mapNotNull { it as? JsonObject }
+                                                        ?.filter { it.str("type") == "web_search_result" }
+                                                        ?.map { r ->
+                                                            SearchResult(
+                                                                r.str("url") ?: "",
+                                                                r.str("title") ?: "",
+                                                                r.str("snippet") ?: "",
+                                                                r.str("site_name"),
+                                                            )
+                                                        } ?: emptyList()
+                                                    val resultError = content?.any {
+                                                        (it as? JsonObject)?.str("type") == "web_search_tool_result_error"
+                                                    } ?: false
+                                                    searchBlock = searchBlock.copy(
+                                                        results = results,
+                                                        status = if (resultError) "FAILED" else "FINISHED",
+                                                    )
+                                                    reply = reply.copy(
+                                                        blocks = reply.blocks.toMutableList().also {
+                                                            if (searchSlot in it.indices) it[searchSlot] = searchBlock
+                                                        },
+                                                    )
+                                                    pushReply()
+                                                    if (resultError) searchFailed = true
+                                                }
+                                            }
+                                            is StreamEvent.BlockDelta -> {
+                                                if (event.delta.str("type") == "text_delta") {
+                                                    searchText.append(event.delta.str("text") ?: "")
+                                                }
+                                            }
+                                            else -> {}
+                                        }
+                                    }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    searchFailed = true
+                                    com.dschat.app.util.AppLog.log(
+                                        "search",
+                                        "deepseek preflight failed ${e.javaClass.simpleName}: ${e.message}",
+                                    )
+                                }
+                                val searchedAnswer = searchText.toString().trim()
+                                val hasSearchData = searchBlock.results.isNotEmpty() || searchedAnswer.isNotEmpty()
+                                searchBlock = searchBlock.copy(
+                                    status = if (searchFailed && !hasSearchData) "FAILED" else "FINISHED",
+                                )
+                                reply = reply.copy(
+                                    blocks = reply.blocks.toMutableList().also {
+                                        if (searchSlot in it.indices) it[searchSlot] = searchBlock
+                                    },
+                                )
+                                pushReply()
+                                if (hasSearchData) {
+                                    deepSeekSearchContext = buildString {
+                                        append("以下是通过 DeepSeek 联网搜索得到的资料。请优先结合这些资料回答用户问题，引用观点时附上来源；若资料与问题无关可忽略。\n")
+                                        if (searchBlock.queries.isNotEmpty()) {
+                                            append("搜索词：").append(searchBlock.queries.joinToString("；")).append("\n")
+                                        }
+                                        if (searchBlock.results.isNotEmpty()) {
+                                            append("来源：\n")
+                                            searchBlock.results.forEachIndexed { i, r ->
+                                                append("[").append(i + 1).append("] ").append(r.title).append("\n")
+                                                append(r.url).append("\n")
+                                                if (r.snippet.isNotBlank()) append(r.snippet).append("\n")
+                                            }
+                                        }
+                                        if (searchedAnswer.isNotEmpty()) append("搜索摘要：\n").append(searchedAnswer).append("\n")
+                                    }
+                                } else {
+                                    toast("联网搜索暂时不可用，将直接由所选模型回答")
+                                }
+                            }
+                        }
+                        val effectiveSummary = buildString {
+                            deepSeekSearchContext?.takeIf { it.isNotBlank() }?.let {
+                                append("【DeepSeek 联网搜索资料】\n").append(it).append("\n\n")
+                            }
+                            summaryText?.takeIf { it.isNotBlank() }?.let {
+                                append("【更早对话的摘要（自动压缩，原文已省略）】\n").append(it.trim())
+                            }
+                        }.takeIf { it.isNotBlank() }
+                        val streamFlow = if (provider == AiProvider.DEEPSEEK) {
+                            val messages = RequestBuilder.toRequestMessages(
+                                freshHistory, freshQuestion, prefix, reply.thinking,
+                                // deepseek-v4-pro 不接受 DeepSeek 专有的 latest_reminder 消息角色；
+                                // 它只支持标准 Anthropic 消息，发送前按模型能力剔除。
+                                includeReminder = serverToolsAvailable,
+                            )
+                            val hasFiles = RequestBuilder.hasFileBlocks(freshHistory, freshQuestion)
+                            val body = RequestBuilder.buildBody(
+                                messages, reply.thinking, reply.search && serverToolsAvailable,
+                                requestTitle && currentBase.title.isBlank() && serverToolsAvailable,
+                                summary = if (serverToolsAvailable) summaryText else effectiveSummary, model = model,
+                                includeServerTools = serverToolsAvailable,
+                                reasoningEffort = if (reply.thinking) {
+                                    // `output_config.effort` 是 DeepSeek 官方 Anthropic 兼容接口的思考强度。
+                                    ThinkingLevels.deepSeekEffort(ThinkingLevels.normalize(provider, level))
+                                } else null,
+                            )
+                            com.dschat.app.util.AppLog.log(
+                                "send",
+                                "provider=deepseek session=$sessionId model=$model thinking=${reply.thinking} search=${reply.search} historyRounds=${history.size / 2} hasFiles=$hasFiles qFiles=${freshQuestion.files.count { it.serverId != null }} attempt=$attempt",
+                            )
+                            DeepSeekClient.streamMessage(apiKey, body, hasFiles)
+                        } else {
+                            val loadAttachment: (String) -> ByteArray? = { rel ->
+                                runCatching { store.attachmentFile(rel).readBytes() }.getOrNull()
+                            }
+                            com.dschat.app.util.AppLog.log(
+                                "send",
+                                "provider=${provider.id} session=$sessionId model=$model level=$level search=${reply.search} historyRounds=${history.size / 2} qFiles=${freshQuestion.files.size} attempt=$attempt",
+                            )
+                            ProviderClient.stream(
+                                provider = provider, apiKey = apiKey,
+                                customBaseUrl = settings.customBaseUrl,
+                                model = model, level = level,
+                                history = freshHistory, question = freshQuestion,
+                                prefix = prefix, summary = effectiveSummary,
+                                sessionId = currentBase.id,
+                                loadAttachment = loadAttachment,
+                                searchEnabled = reply.search && usesProviderSearchTool,
+                                searchTool = if (reply.search && usesProviderSearchTool) {
+                                    { query -> runDeepSeekSearchTool(query) }
+                                } else null,
+                            )
+                        }
 
-                        DeepSeekClient.streamMessage(apiKey, body, hasFiles).collect { event ->
+                        streamFlow.collect { event ->
                             receivedContent = receivedContent || event is StreamEvent.BlockStart
                             when (event) {
                                 is StreamEvent.MessageStart -> {
@@ -668,6 +1297,8 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             }
                             reply = applyEvent(reply, event, blockIndexes)
                             if (event is StreamEvent.MessageDelta) {
+                                val total = usageTotal(event.usage)
+                                if (total > lastUsageTotal) lastUsageTotal = total
                                 val title = event.title?.trim()
                                 if (!title.isNullOrBlank() && requestTitle) {
                                     updateActive { s -> if (s.id == sessionId && s.title.isBlank()) s.copy(title = title) else s }
@@ -680,6 +1311,12 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                         if (!finished) throw ApiError(ApiErrorKind.INTERRUPTED, "")
                         reply = settle(reply, "done")
                         finished = true
+                        if (requestTitle) {
+                            val fallback = fallbackTitle(question)
+                            updateActive { s ->
+                                if (s.id == sessionId && s.title.isBlank()) s.copy(title = fallback) else s
+                            }
+                        }
                         // 自动朗读：回复正常完成且开关开启时朗读正文
                         if (_autoRead.value && reply.replyText.isNotBlank()) {
                             val key = settings.apiKey
@@ -693,7 +1330,9 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                     } catch (e: Throwable) {
                         com.dschat.app.util.AppLog.log("error", "send failed session=$sessionId ${e.javaClass.simpleName}: ${e.message}")
                         // 附件失效：重传一次
-                        if (!fileRetryUsed && e is ApiError && AttachmentRules.isFileIdError(e.status, e.message)) {
+                        if (provider == AiProvider.DEEPSEEK && !fileRetryUsed && e is ApiError &&
+                            AttachmentRules.isFileIdError(e.status, e.message)
+                        ) {
                             fileRetryUsed = true
                             currentBase = currentBase.invalidateFileIds()
                             _active.value = currentBase
@@ -705,7 +1344,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
                             continue
                         }
                         reply = settle(reply, "error").copy(
-                            errorText = errorMessage(e),
+                            errorText = errorMessage(e, provider),
                             errorRetryable = isRetryable(e) || classifyError(e) == ApiCondition.UNAUTHORIZED,
                         )
                         finished = true
@@ -725,8 +1364,55 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun errorMessage(e: Throwable): String = when (classifyError(e)) {
-        ApiCondition.UNAUTHORIZED -> "API Key 无效或已被删除，请更换后重试"
+    /** 会话标题回退：DeepSeek 服务端 title 事件没有返回时，用提问首行 / 首个附件名。 */
+    private fun fallbackTitle(question: ChatMessage): String {
+        val first = question.content.trim().lineSequence().firstOrNull()?.trim().orEmpty()
+        if (first.isNotBlank()) return if (first.length > 24) first.take(24) + "…" else first
+        val name = question.files.firstOrNull()?.name ?: "新对话"
+        return if (name.length > 24) name.take(24) + "…" else name
+    }
+
+    /**
+     * DeepSeek /models 里并非所有模型都开放 Anthropic 兼容接口的服务端工具与自动标题
+     * （例如 deepseek-v4-pro 会明确拒绝 deepseek_web_search / deepseek_read_url / title）。
+     * 这类模型仍可正常聊天，只是不附加服务端搜索与自动标题，改用本地标题回退。
+     */
+    private suspend fun runDeepSeekSearchTool(query: String): List<SearchResult> {
+        val key = settings.apiKey ?: throw ApiError(ApiErrorKind.HTTP, "DeepSeek API Key 为空", 401)
+        val out = ArrayList<SearchResult>()
+        DeepSeekClient.streamMessage(
+            key,
+            RequestBuilder.buildSearchOnlyBody(query),
+            false,
+        ).collect { event ->
+            if (event is StreamEvent.BlockStart && event.block.str("type") == "web_search_tool_result") {
+                val content = event.block["content"] as? JsonArray ?: return@collect
+                val hasError = content.any {
+                    (it as? JsonObject)?.str("type") == "web_search_tool_result_error"
+                }
+                if (hasError) throw ApiError(ApiErrorKind.STREAM, "联网搜索暂不可用")
+                out += content.mapNotNull { it as? JsonObject }
+                    .filter { it.str("type") == "web_search_result" }
+                    .map {
+                        SearchResult(
+                            url = it.str("url") ?: "",
+                            title = it.str("title") ?: "",
+                            snippet = it.str("snippet") ?: "",
+                            siteName = it.str("site_name"),
+                        )
+                    }
+            }
+        }
+        return out
+    }
+
+    private fun deepSeekServerToolsAvailable(provider: AiProvider, model: String): Boolean =
+        provider == AiProvider.DEEPSEEK && model.startsWith("deepseek-flash")
+
+    private fun errorMessage(e: Throwable, provider: AiProvider? = null): String = when (classifyError(e)) {
+        ApiCondition.UNAUTHORIZED -> if (provider != null && provider != AiProvider.DEEPSEEK) {
+            "${provider.label} 的 API Key 无效、已失效或无权限，请检查后重试"
+        } else "API Key 无效或已被删除，请更换后重试"
         ApiCondition.INSUFFICIENT_BALANCE -> "账户余额不足，请充值后重试"
         ApiCondition.RATE_LIMITED -> "请求过于频繁，请稍后再试"
         ApiCondition.SERVER_BUSY -> "服务器繁忙，请稍后再试"
@@ -971,23 +1657,39 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     private val _updateError = MutableStateFlow<String?>(null)
     val updateError: StateFlow<String?> = _updateError
 
+    /** 手动“检查更新”的模态状态（检查中 / 已是最新 / 失败）；自动检查仍走 updateInfo。 */
+    private val _updateCheckNotice = MutableStateFlow<UpdateCheckNotice?>(null)
+    val updateCheckNotice: StateFlow<UpdateCheckNotice?> = _updateCheckNotice
+
     private var updateJob: Job? = null
 
     fun checkUpdate(manual: Boolean) {
-        if (updateJob?.isActive == true) return
+        if (manual) {
+            _updateCheckNotice.value = UpdateCheckNotice.Checking(BuildConfig.VERSION_NAME)
+            _updateError.value = null
+        }
+        if (updateJob?.isActive == true) {
+            if (!manual) return
+            // 自动检查还在进行时用户点了手动检查：取消旧的，立即开始一次手动检查，
+            // 保证无论有无更新都会展示对应的结果模态。
+            updateJob?.cancel()
+        }
         updateJob = viewModelScope.launch {
             try {
                 val info = UpdateChecker.fetchLatest()
                 if (info != null && UpdateChecker.isNewer(info.version, BuildConfig.VERSION_NAME)) {
                     _updateInfo.value = info
                     _updateError.value = null
+                    if (manual) _updateCheckNotice.value = null
                 } else if (manual) {
-                    toast("已是最新版本（v${BuildConfig.VERSION_NAME}）")
+                    _updateCheckNotice.value = UpdateCheckNotice.UpToDate(BuildConfig.VERSION_NAME)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (manual) toast("检查更新失败：${e.message ?: "网络异常"}")
+                if (manual) {
+                    _updateCheckNotice.value = UpdateCheckNotice.Failed(e.message ?: "网络异常")
+                }
             }
         }
     }
@@ -997,6 +1699,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
         _updateInfo.value = null
         _updateProgress.value = null
         _updateError.value = null
+        _updateCheckNotice.value = null
     }
 
     fun downloadUpdate(context: Context) {

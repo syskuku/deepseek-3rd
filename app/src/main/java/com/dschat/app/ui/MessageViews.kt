@@ -1,5 +1,18 @@
 package com.dschat.app.ui
 
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.icon.symbol.ChevronForward
+import top.yukonga.miuix.kmp.icon.symbol.Copy
+import top.yukonga.miuix.kmp.icon.symbol.File
+import top.yukonga.miuix.kmp.icon.symbol.Info
+import top.yukonga.miuix.kmp.icon.symbol.MindMap
+import top.yukonga.miuix.kmp.icon.symbol.Pause
+import top.yukonga.miuix.kmp.icon.symbol.Refresh
+import top.yukonga.miuix.kmp.icon.symbol.Search
+import top.yukonga.miuix.kmp.icon.symbol.Translate
+import top.yukonga.miuix.kmp.icon.symbol.VolumeUp
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -25,22 +38,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +54,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -66,6 +64,12 @@ import com.dschat.app.data.Session
 import com.dschat.app.net.AttachmentRules
 import com.dschat.app.ui.theme.LocalDsColors
 import java.io.File
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 
 /** 消息版本切换器（官方 BranchSwitcher）：‹ 2/3 › */
 @Composable
@@ -86,9 +90,11 @@ fun BranchSwitcher(
             onClick = { if (index > 0) onSwitch(siblings[index - 1].id) },
             enabled = index > 0,
             modifier = Modifier.size(24.dp),
+            minWidth = 24.dp,
+            minHeight = 24.dp,
         ) {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowLeft, "上一个版本",
+            Symbol(
+                MiuixIcons.Symbol.ChevronBackward, "上一个版本",
                 tint = if (index > 0) ds.labelSecondary else ds.labelDimmed,
                 modifier = Modifier.size(16.dp),
             )
@@ -103,9 +109,11 @@ fun BranchSwitcher(
             onClick = { if (index < siblings.lastIndex) onSwitch(siblings[index + 1].id) },
             enabled = index < siblings.lastIndex,
             modifier = Modifier.size(24.dp),
+            minWidth = 24.dp,
+            minHeight = 24.dp,
         ) {
-            Icon(
-                Icons.AutoMirrored.Filled.KeyboardArrowRight, "下一个版本",
+            Symbol(
+                MiuixIcons.Symbol.ChevronForward, "下一个版本",
                 tint = if (index < siblings.lastIndex) ds.labelSecondary else ds.labelDimmed,
                 modifier = Modifier.size(16.dp),
             )
@@ -142,7 +150,7 @@ fun AttachmentRow(message: ChatMessage, fileOf: (String) -> File) {
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Filled.Description, null, tint = ds.labelTertiary, modifier = Modifier.size(16.dp))
+                    Symbol(MiuixIcons.Symbol.File, null, tint = ds.labelTertiary, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Column {
                         Text(
@@ -170,20 +178,24 @@ fun AttachmentRow(message: ChatMessage, fileOf: (String) -> File) {
                 .crossfade(true)
                 .build()
         }
-        androidx.compose.ui.window.Dialog(onDismissRequest = { viewing = null }) {
-            androidx.compose.material3.Surface(
-                color = ds.bgBase,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(max = 560.dp),
+        GlassDialog(
+            show = true,
+            onDismissRequest = { viewing = null },
+            backdrop = LocalAppBackdrop.current,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 560.dp)
+                    .verticalScroll(rememberScrollState())
+                    .padding(8.dp),
             ) {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(8.dp)) {
-                    AsyncImage(
-                        model = request,
-                        contentDescription = null,
-                        contentScale = ContentScale.FillWidth,
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)),
-                    )
-                }
+                AsyncImage(
+                    model = request,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillWidth,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)),
+                )
             }
         }
     }
@@ -272,19 +284,13 @@ fun ThinkingSection(block: ReplyBlock.Thinking, streaming: Boolean) {
             modifier = Modifier.fillMaxWidth().height(34.dp).clickable { expanded = !expanded },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                Icons.Filled.Psychology, null,
+            Symbol(
+                MiuixIcons.Symbol.MindMap, null,
                 tint = if (thinkingNow) ds.brand else ds.labelTertiary,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(6.dp))
             Text(title, fontSize = 16.sp, lineHeight = 28.sp, color = ds.labelSecondary, modifier = Modifier.weight(1f, fill = false))
-            Spacer(Modifier.width(6.dp))
-            Icon(
-                Icons.Filled.ExpandMore, if (expanded) "收起" else "展开",
-                tint = ds.labelTertiary,
-                modifier = Modifier.size(18.dp).rotate(if (expanded) 180f else 0f),
-            )
         }
         if (expanded || thinkingNow) {
             Box(modifier = Modifier.fillMaxWidth().padding(start = 7.dp)) {
@@ -318,7 +324,7 @@ fun SearchSection(block: ReplyBlock.Search) {
                 Box(Modifier.size(5.dp).background(if (searching) ds.brand else ds.labelTertiary, CircleShape))
             }
             Spacer(Modifier.width(6.dp))
-            Icon(Icons.Filled.Search, null, tint = ds.labelSecondary, modifier = Modifier.size(14.dp))
+            Symbol(MiuixIcons.Symbol.Search, null, tint = ds.labelSecondary, modifier = Modifier.size(14.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 when {
@@ -330,8 +336,8 @@ fun SearchSection(block: ReplyBlock.Search) {
                 fontSize = 14.sp, lineHeight = 24.sp, color = ds.labelSecondary,
             )
             if (block.results.isNotEmpty()) {
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                Symbol(
+                    MiuixIcons.Symbol.ChevronForward, null,
                     tint = ds.labelTertiary,
                     modifier = Modifier.size(16.dp).rotate(if (expanded) 90f else 0f),
                 )
@@ -350,7 +356,7 @@ fun SearchSection(block: ReplyBlock.Search) {
                             .padding(horizontal = 8.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Language, null, tint = ds.labelTertiary, modifier = Modifier.size(12.dp))
+                        Symbol(MiuixIcons.Symbol.Translate, null, tint = ds.labelTertiary, modifier = Modifier.size(12.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(
                             r.title.ifBlank { r.url },
@@ -432,7 +438,7 @@ fun AssistantMessageView(
         }
         templates.forEach { t ->
             Row(modifier = Modifier.padding(top = 8.dp)) {
-                Icon(Icons.Filled.ErrorOutline, null, tint = ds.error, modifier = Modifier.size(16.dp).padding(top = 3.dp))
+                Symbol(MiuixIcons.Symbol.Info, null, tint = ds.error, modifier = Modifier.size(16.dp).padding(top = 3.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(t, fontSize = 14.sp, lineHeight = 22.sp, color = ds.error)
             }
@@ -443,7 +449,7 @@ fun AssistantMessageView(
 
         if (message.status == "error" && message.errorText != null) {
             Row(modifier = Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Filled.ErrorOutline, null, tint = ds.error, modifier = Modifier.size(16.dp))
+                Symbol(MiuixIcons.Symbol.Info, null, tint = ds.error, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(message.errorText, fontSize = 14.sp, lineHeight = 22.sp, color = ds.error, modifier = Modifier.weight(1f, fill = false))
                 if (message.errorRetryable) {
@@ -459,12 +465,12 @@ fun AssistantMessageView(
                     IconButton(onClick = {
                         clipboard.setText(AnnotatedString(message.replyText))
                         onCopied()
-                    }, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Filled.ContentCopy, "复制", tint = ds.labelTertiary, modifier = Modifier.size(16.dp))
+                    }, modifier = Modifier.size(28.dp), minWidth = 28.dp, minHeight = 28.dp) {
+                        Symbol(MiuixIcons.Symbol.Copy, "复制", tint = ds.labelTertiary, modifier = Modifier.size(16.dp))
                     }
-                    IconButton(onClick = onReadAloud, modifier = Modifier.size(28.dp)) {
-                        Icon(
-                            if (reading) Icons.Filled.StopCircle else Icons.Filled.VolumeUp,
+                    IconButton(onClick = onReadAloud, modifier = Modifier.size(28.dp), minWidth = 28.dp, minHeight = 28.dp) {
+                        Symbol(
+                            if (reading) MiuixIcons.Symbol.Pause else MiuixIcons.Symbol.VolumeUp,
                             if (reading) "停止朗读" else "朗读",
                             tint = if (reading) ds.brand else ds.labelTertiary,
                             modifier = Modifier.size(16.dp),
@@ -472,13 +478,13 @@ fun AssistantMessageView(
                     }
                 }
                 if (canRegenerate) {
-                    IconButton(onClick = onRegenerate, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Filled.Refresh, "重新生成", tint = ds.labelTertiary, modifier = Modifier.size(16.dp))
+                    IconButton(onClick = onRegenerate, modifier = Modifier.size(28.dp), minWidth = 28.dp, minHeight = 28.dp) {
+                        Symbol(MiuixIcons.Symbol.Refresh, "重新生成", tint = ds.labelTertiary, modifier = Modifier.size(16.dp))
                     }
                 }
                 if (message.status == "stopped") {
                     Spacer(Modifier.width(4.dp))
-                    Icon(Icons.Filled.StopCircle, null, tint = ds.labelCaption, modifier = Modifier.size(14.dp))
+                    Symbol(MiuixIcons.Symbol.Pause, null, tint = ds.labelCaption, modifier = Modifier.size(14.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("已停止", fontSize = 12.sp, color = ds.labelCaption)
                 }
@@ -491,7 +497,7 @@ fun AssistantMessageView(
                             .padding(horizontal = 10.dp, vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(Icons.Filled.Refresh, null, tint = ds.labelSecondary, modifier = Modifier.size(14.dp))
+                        Symbol(MiuixIcons.Symbol.Refresh, null, tint = ds.labelSecondary, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(6.dp))
                         Text("继续生成", fontSize = 14.sp, color = ds.labelPrimary)
                     }

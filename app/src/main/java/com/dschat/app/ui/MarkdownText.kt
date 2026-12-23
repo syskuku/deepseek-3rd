@@ -2,10 +2,14 @@ package com.dschat.app.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Typeface
 import android.widget.TextView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
+import com.dschat.app.ui.theme.AppFonts
+import com.dschat.app.ui.theme.LocalAppFontChoice
+import com.dschat.app.ui.theme.LocalAppFontRevision
 import io.noties.markwon.Markwon
 import io.noties.markwon.ext.latex.JLatexMathPlugin
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
@@ -26,6 +30,8 @@ fun MarkdownText(
     modifier: Modifier = Modifier,
     textSizeSp: Float = 16f,
 ) {
+    val appFontChoice = LocalAppFontChoice.current
+    LocalAppFontRevision.current
     AndroidView(
         modifier = modifier,
         factory = { context ->
@@ -42,6 +48,9 @@ fun MarkdownText(
         update = { view ->
             view.setTextColor(textColor)
             view.setLinkTextColor(linkColor)
+            // 只有用户选择 MiSans 时才切换；系统默认选项保持原厂字体。
+            val wanted = AppFonts.typefaceFor(appFontChoice) ?: Typeface.DEFAULT
+            if (view.typeface !== wanted) view.typeface = wanted
             if (view.tag != markdown) {
                 view.tag = markdown
                 markwon(view.context, textSizeSp).setMarkdown(view, normalizeMath(markdown))

@@ -1,13 +1,12 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 android {
     namespace = "com.dschat.app"
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         // 本地测试可传 -PappIdSuffix=.test 与正式包共存，不覆盖已安装版本
@@ -16,9 +15,9 @@ android {
         manifestPlaceholders["appLabel"] = if (appIdSuffix.isEmpty()) "DeepSeek(3rd)" else "DeepSeek(3rd)测试"
         minSdk = 26
         targetSdk = 35
-        versionCode = 24
-        versionName = "0.5.1"
-        resourceConfigurations += listOf("zh", "en")
+        versionCode = 26
+        versionName = "0.8.5"
+        androidResources.localeFilters += listOf("zh", "en")
     }
 
     buildTypes {
@@ -34,15 +33,18 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = "17"
-    }
     buildFeatures {
         compose = true
         buildConfig = true
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
@@ -60,6 +62,14 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    // Miuix 最新拆分模块：ui / glass 玻璃材质 / preference 下拉菜单 / 可变 Symbol 图标。
+    implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-glass:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-preference:0.9.5-rc06")
+    implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:0.9.5-rc06")
+    // Miuix 弹层内部的 NavigationBackHandler 需要应用层提供 dispatcher owner；
+    // 该依赖在 Miuix 的 POM 里是 runtime scope，直接使用它的 API 需显式声明。
+    implementation("androidx.navigationevent:navigationevent-compose:1.0.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")

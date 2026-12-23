@@ -1,5 +1,8 @@
 package com.dschat.app.ui
 
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.symbol.Symbol
+import top.yukonga.miuix.kmp.icon.symbol.MindMap
 import android.webkit.WebView
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -9,16 +12,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +30,14 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dschat.app.ui.theme.LocalDsColors
 import org.json.JSONObject
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.overlay.OverlayDialog
 
 /** 富文本分段：普通 Markdown 与 mermaid 代码块交替 */
 data class RichSegment(val isMermaid: Boolean, val content: String)
@@ -85,13 +91,21 @@ fun MermaidCard(code: String) {
             .padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.AccountTree, null, tint = ds.brand, modifier = Modifier.size(16.dp))
+            Symbol(MiuixIcons.Symbol.MindMap, null, tint = ds.brand, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
             Text("图表", fontSize = 13.sp, color = ds.labelSecondary)
             Spacer(Modifier.weight(1f))
-            TextButton(onClick = { show = true }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 2.dp)) {
-                Text("查看图表", fontSize = 13.sp)
-            }
+            TextButton(
+                text = "查看图表",
+                onClick = { show = true },
+                colors = ButtonDefaults.textButtonColors(
+                    color = ds.codeBlock,
+                    disabledColor = ds.codeBlock,
+                    textColor = ds.brand,
+                    disabledTextColor = ds.labelCaption,
+                ),
+                insideMargin = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+            )
         }
         Text(
             code.lines().take(6).joinToString("\n"),
@@ -109,6 +123,12 @@ fun MermaidCard(code: String) {
 @Composable
 private fun MermaidDialog(code: String, onDismiss: () -> Unit) {
     val ds = LocalDsColors.current
+    val dialogActionColors = ButtonDefaults.textButtonColors(
+        color = ds.layer2,
+        disabledColor = ds.layer2,
+        textColor = ds.brand,
+        disabledTextColor = ds.labelCaption,
+    )
     val html = remember(code, ds.isDark) {
         val theme = if (ds.isDark) "dark" else "default"
         val bg = if (ds.isDark) "#1B1B1C" else "#FFFFFF"
@@ -135,10 +155,13 @@ private fun MermaidDialog(code: String, onDismiss: () -> Unit) {
         </script></body></html>
         """.trimIndent()
     }
-    AlertDialog(
+    GlassDialog(
+        show = true,
+        title = "图表",
         onDismissRequest = onDismiss,
-        title = { Text("图表") },
-        text = {
+        backdrop = LocalAppBackdrop.current,
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
             Box(modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp, max = 480.dp)) {
                 AndroidView(
                     modifier = Modifier.fillMaxWidth().height(420.dp),
@@ -154,7 +177,12 @@ private fun MermaidDialog(code: String, onDismiss: () -> Unit) {
                     update = { it.loadDataWithBaseURL("file:///android_asset/", html, "text/html", "UTF-8", null) },
                 )
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } },
-    )
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Spacer(Modifier.weight(1f))
+                GlassDialogButton(
+                    onClick = onDismiss,
+                ) { Text("关闭", style = MiuixTheme.textStyles.button) }
+            }
+        }
+    }
 }

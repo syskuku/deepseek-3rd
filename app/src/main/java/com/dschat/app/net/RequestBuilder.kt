@@ -121,6 +121,7 @@ object RequestBuilder {
         question: ChatMessage,
         prefix: ChatMessage? = null,
         thinking: Boolean = false,
+        includeReminder: Boolean = true,
     ): JsonArray = buildJsonArray {
         val pairs = ArrayList<Pair<ChatMessage, ChatMessage>>()
         var i = 0
@@ -138,7 +139,9 @@ object RequestBuilder {
             addJsonObject { put("role", "user"); put("content", userContent(user)) }
             addJsonObject { put("role", "assistant"); put("content", assistantContent(reply, cache = idx == pairs.size - 1)) }
         }
-        addJsonObject { put("role", "latest_reminder"); put("content", latestReminder()) }
+        if (includeReminder) {
+            addJsonObject { put("role", "latest_reminder"); put("content", latestReminder()) }
+        }
         addJsonObject { put("role", "user"); put("content", userContent(question)) }
         if (prefix != null) {
             val content = prefixContent(prefix, thinking)
@@ -162,13 +165,19 @@ object RequestBuilder {
         requestTitle: Boolean,
         /** 早期对话的摘要（上下文压缩后），作为 system 的附加块随请求发送 */
         summary: String? = null,
+        /** DeepSeek 模型列表中选中的模型；默认 deepseek-flash。 */
+        model: String = DeepSeekClient.MODEL,
+        /** DeepSeek 的服务端工具（读链接/联网搜索/自动标题）仅部分模型开放。 */
+        includeServerTools: Boolean = true,
+        /** DeepSeek 的思考强度（low / high / max），null 表示不指定，由服务端默认。 */
+        reasoningEffort: String? = null,
     ): JsonObject = buildJsonObject {
-        put("model", DeepSeekClient.MODEL)
+        put("model", model.ifBlank { DeepSeekClient.MODEL })
         // system 块数组 + 缓存断点（放在最后一块上），确定性命中 prompt caching
         val systemTexts = ArrayList<String>()
         systemTexts.add(DeepSeekClient.SYSTEM_PROMPT)
         if (!summary.isNullOrBlank()) {
-            systemTexts.add("【更早对话的摘要（自动压缩，原文已省略）】\n" + summary.trim())
+            systemTexts.add("【补充背景资料】\n" + summary.trim())
         }
         putJsonArray("system") {
             systemTexts.forEachIndexed { i, text ->
@@ -181,12 +190,47 @@ object RequestBuilder {
         }
         put("messages", messages)
         putJsonObject("thinking") { put("type", if (thinking) "enabled" else "disabled") }
+        if (thinking && !reasoningEffort.isNullOrBlank()) {
+            putJsonObject("output_config") { put("effort", reasoningEffort) }
+        }
+        putJsonObject("safety_check") { put("level", "high") }
+        if (includeServerTools) {
+            putJsonArray("tools") {
+                addJsonObject { put("type", "deepseek_read_url"); put("name", "deepseek_read_url") }
+                if (search) addJsonObject { put("type", "deepseek_web_search"); put("name", "deepseek_web_search") }
+            }
+        }
+        if (requestTitle && includeServerTools) putJsonObject("title") { put("enabled", true) }
+        put("stream", true)
+    }
+
+    /**
+     * 仅用于给其他服务商的模型提供 DeepSeek 联网搜索资料。
+     * 固定用 deepseek-flash（唯一支持服务端搜索的 DeepSeek 模型），只启用
+     * deepseek_web_search，不开启读链接、标题、思考，避免额外费用与无关内容。
+     */
+    fun buildSearchOnlyBody(query: String): JsonObject = buildJsonObject {
+        put("model", DeepSeekClient.MODEL)
+        putJsonArray("system") {
+            addJsonObject {
+                put("type", "text")
+                put(
+                    "text",
+                    "你是联网搜索助手。请先使用 deepseek_web_search 工具搜索用户问题，再基于搜索结果给出简洁、准确的事实要点，并列出参考来源的标题与链接。不要编造来源。",
+                )
+            }
+        }
+        putJsonArray("messages") {
+            addJsonObject {
+                put("role", "user")
+                put("content", "请联网搜索并整理以下问题的可靠资料：\n" + query)
+            }
+        }
+        putJsonObject("thinking") { put("type", "disabled") }
         putJsonObject("safety_check") { put("level", "high") }
         putJsonArray("tools") {
-            addJsonObject { put("type", "deepseek_read_url"); put("name", "deepseek_read_url") }
-            if (search) addJsonObject { put("type", "deepseek_web_search"); put("name", "deepseek_web_search") }
+            addJsonObject { put("type", "deepseek_web_search"); put("name", "deepseek_web_search") }
         }
-        if (requestTitle) putJsonObject("title") { put("enabled", true) }
         put("stream", true)
     }
 }

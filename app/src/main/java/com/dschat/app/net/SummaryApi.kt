@@ -25,9 +25,9 @@ object SummaryApi {
 4. 直接输出摘要正文（可以用短标题和项目符号），不要写「以下是摘要」之类的前言。
 5. 摘要会替代原文继续参与后续对话，信息要尽量完整：篇幅上限 18000 字，请充分展开，不要为了简短丢信息。"""
 
-    suspend fun summarize(apiKey: String, transcript: String): String {
+    suspend fun summarize(apiKey: String, transcript: String, model: String = DeepSeekClient.MODEL): String {
         val body: JsonObject = buildJsonObject {
-            put("model", DeepSeekClient.MODEL)
+            put("model", model.ifBlank { DeepSeekClient.MODEL })
             putJsonArray("system") {
                 addJsonObject {
                     put("type", "text")

@@ -10,6 +10,7 @@ class DeepSeekApp : Application() {
     override fun onCreate() {
         super.onCreate()
         instance = this
+        com.dschat.app.ui.theme.AppFonts.attach(this)
         settings = SettingsStore(this)
         com.dschat.app.util.AppLog.init(this)
         // 记录未捕获异常（崩溃现场），再交还系统默认处理

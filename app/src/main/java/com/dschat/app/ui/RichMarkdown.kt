@@ -19,6 +19,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.dschat.app.ui.theme.LocalDsColors
+import com.dschat.app.ui.theme.AppFonts
+import com.dschat.app.ui.theme.LocalAppFontChoice
+import com.dschat.app.ui.theme.LocalAppFontRevision
 import org.json.JSONObject
 
 private fun css(c: Color): String {
@@ -39,6 +42,8 @@ private fun css(c: Color): String {
 @Composable
 fun RichMarkdown(markdown: String, modifier: Modifier = Modifier) {
     val ds = LocalDsColors.current
+    val appFontChoice = LocalAppFontChoice.current
+    val appFontRevision = LocalAppFontRevision.current
     var heightDp by remember { mutableStateOf(0) }
     var loaded by remember { mutableStateOf(false) }
     val pending = remember { arrayOfNulls<String>(1) }
@@ -49,8 +54,12 @@ fun RichMarkdown(markdown: String, modifier: Modifier = Modifier) {
     val accent = css(ds.brandText)
     val border = css(ds.borderL2)
     val codeBg = css(ds.tag)
-    val themeJs = "setTheme('$fg','transparent','$accent','$border','$codeBg')"
-    val themeSignature = "$fg|$accent|$border|$codeBg"
+    val (fontFamily, fontFaceUrl) = remember(appFontChoice, appFontRevision) {
+        AppFonts.webFontSpec(appFontChoice)
+    }
+    val fontJs = "setAppFont(${JSONObject.quote(fontFamily)}, ${fontFaceUrl?.let { JSONObject.quote(it) } ?: "null"})"
+    val themeJs = "setTheme('$fg','transparent','$accent','$border','$codeBg'); $fontJs"
+    val themeSignature = "$fg|$accent|$border|$codeBg|$appFontChoice|$appFontRevision"
 
     AndroidView(
         modifier = modifier
@@ -69,6 +78,8 @@ fun RichMarkdown(markdown: String, modifier: Modifier = Modifier) {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
                 settings.allowFileAccess = true
+                @Suppress("DEPRECATION")
+                settings.allowFileAccessFromFileURLs = true
                 settings.textZoom = 100
                 setBackgroundColor(android.graphics.Color.TRANSPARENT)
                 isVerticalScrollBarEnabled = false
