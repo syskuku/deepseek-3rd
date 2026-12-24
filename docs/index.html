@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light">
   <title>DeepSeek(3rd) — 你的对话，不止七天</title>
   <meta name="description" content="DeepSeek(3rd) v0.8.5：非官方 DeepSeek Android 客户端。Miuix 玻璃界面、多模型服务商、模型与思考等级、联网搜索、个性化主题。用自己的 API Key 直连，数据留在设备里。">
-  <link rel="icon" type="image/png" href="whale.png">
+  <link rel="icon" type="image/webp" href="assets/icons/icon-2.webp">
   <style>
     @font-face {
       font-family: "MiSans";
@@ -148,6 +148,59 @@
     .hero-shot .stamp { position: absolute; right: -16px; top: 26px; z-index: 2; padding: 7px 12px; background: var(--accent); color: #fff; border-radius: 999px; font-family: var(--font-num); font-size: 11px; font-weight: 800; letter-spacing: .04em; box-shadow: var(--shadow-soft); transform: rotate(-3deg); }
     .hero-shot figcaption { display: flex; align-items: center; gap: 6px; padding: 9px 6px 4px; font-size: 10.5px; color: var(--ink2); white-space: nowrap; }
     .hero-shot figcaption .live-dot { width: 6px; height: 6px; }
+    .hero-shot .hero-real { width: 100%; height: auto; display: block; border-radius: 20px; }
+
+    /* ---------- character icon ribbon ---------- */
+    .band-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 28px; }
+    .band-copy { max-width: 370px; padding-bottom: 5px; }
+    .band-copy p { font-size: 13px; line-height: 1.75; color: var(--ink2); }
+    .band-copy .now-icon { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 11.5px; font-weight: 700; color: var(--accent-deep); }
+    .band-copy .now-icon img { width: 22px; height: 22px; object-fit: contain; border-radius: 6px; background: var(--blue-soft); }
+    .marquee { position: relative; overflow: hidden; margin: 24px -4px 0; padding: 4px 0; }
+    .marquee::before, .marquee::after { content: ""; position: absolute; top: 0; bottom: 0; width: 46px; z-index: 2; pointer-events: none; }
+    .marquee::before { left: 0; background: linear-gradient(90deg, var(--paper), transparent); }
+    .marquee::after { right: 0; background: linear-gradient(270deg, var(--paper), transparent); }
+    .marquee-track { display: flex; width: max-content; gap: 12px; padding: 2px 0; animation: marquee 52s linear infinite; will-change: transform; }
+    .marquee:hover .marquee-track, .marquee:focus-within .marquee-track { animation-play-state: paused; }
+    .marquee-group { display: flex; gap: 12px; }
+    @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 6px)); } }
+    .char-card { flex: none; width: 238px; display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: 18px; padding: 10px 12px 10px 10px; }
+    .char-art { width: 58px; height: 58px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 15px; background: var(--blue-soft); }
+    .char-art img { width: 56px; height: 56px; object-fit: contain; }
+    .char-info { min-width: 0; }
+    .char-name { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 800; line-height: 1.3; }
+    .char-badge { font-size: 9px; font-weight: 700; line-height: 1.3; color: #fff; background: var(--accent); border-radius: 999px; padding: 2px 6px; }
+    .char-desc { margin-top: 4px; font-size: 11px; line-height: 1.5; color: var(--ink2); }
+    .band-foot { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-top: 18px; font-size: 12px; line-height: 1.75; color: var(--ink3); }
+    .band-foot p { max-width: 600px; }
+    .band-foot strong { color: var(--ink2); }
+    .band-foot .btn { flex: none; min-height: 38px; padding: 0 15px; font-size: 12.5px; }
+
+    /* ---------- customization spotlight ---------- */
+    .custom-grid { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 18px; margin-top: 28px; align-items: start; }
+    .shot-card { margin: 0; background: var(--surface); border-radius: var(--r-xl); padding: 10px; box-shadow: var(--shadow-soft); }
+    .shot-card img { width: 100%; height: auto; display: block; border-radius: 16px; border: 1px solid var(--line); }
+    .shot-card figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 8px 4px; font-size: 11.5px; color: var(--ink2); }
+    .shot-card figcaption b { color: var(--ink); font-weight: 700; }
+    .shot-tag { font-family: var(--font-num); font-size: 10px; font-weight: 700; letter-spacing: .04em; color: var(--ink3); white-space: nowrap; }
+    .custom-panel { display: grid; gap: 17px; background: var(--surface); border-radius: var(--r-xl); padding: 24px 26px 23px; }
+    .custom-item { display: flex; align-items: flex-start; gap: 14px; }
+    .custom-num { flex: none; padding-top: 3px; font-family: var(--font-num); font-size: 11px; font-weight: 800; letter-spacing: .05em; color: var(--accent-deep); }
+    .custom-item h3 { font-size: 15.5px; line-height: 1.4; font-weight: 800; letter-spacing: -.01em; }
+    .custom-item p { margin-top: 3px; font-size: 12.8px; line-height: 1.7; color: var(--ink2); }
+    .custom-item p strong { color: var(--ink); }
+    .custom-swatches { display: flex; gap: 7px; margin-top: 8px; }
+    .custom-swatches i { width: 17px; height: 17px; border-radius: 50%; display: block; border: 1px solid rgba(20, 30, 50, .08); }
+    .custom-swatches i:nth-child(1) { background: #2563EB; }
+    .custom-swatches i:nth-child(2) { background: #7C4DFF; }
+    .custom-swatches i:nth-child(3) { background: #21A366; }
+    .custom-swatches i:nth-child(4) { background: #F59E0B; }
+    .custom-swatches i:nth-child(5) { background: #EC4899; }
+    .custom-swatches i:nth-child(6) { background: #0EA5A4; }
+    .custom-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .custom-tags span { font-size: 10.5px; line-height: 1.4; border-radius: 999px; padding: 3px 8px; background: var(--paper); border: 1px solid var(--line); color: var(--ink2); }
+    .custom-call { margin-top: 18px; border-radius: var(--r-md); padding: 16px 20px; background: var(--blue-soft); color: var(--ink2); font-size: 13px; line-height: 1.72; }
+    .custom-call strong { color: var(--ink); }
 
     .mock-phone { display: flex; flex-direction: column; aspect-ratio: 264 / 500; border-radius: 20px; overflow: hidden; padding: 15px 14px 10px; background: radial-gradient(circle at 18% 16%, rgba(255,255,255,.92) 0, transparent 32%), radial-gradient(circle at 86% 12%, #C9DCFF 0, transparent 45%), linear-gradient(155deg, #E4EEFF 0%, #F8F4EC 48%, #FFE9D8 100%); border: 1px solid rgba(25, 40, 70, .07); }
     .mock-status { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: var(--ink); padding: 0 5px 7px; }
@@ -264,6 +317,8 @@
       .toc { display: none; }
       .article { max-width: 820px; margin: 0 auto; }
       .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .custom-grid { grid-template-columns: 1fr; }
+      .shot-card { width: 100%; max-width: 360px; margin: 0 auto; }
     }
     @media (max-width: 760px) {
       .topnav { display: none; }
@@ -272,6 +327,9 @@
       .hero-shot { max-width: 264px; margin: 4px auto 0; }
       .hero-stat:nth-child(2) { border-right: 0; }
       .note-grid, .new-grid { grid-template-columns: 1fr; }
+      .band-head { display: block; }
+      .band-copy { max-width: none; padding-bottom: 0; margin-top: 12px; }
+      .band-foot { flex-direction: column; }
       .dl-card { grid-template-columns: 52px minmax(0, 1fr); padding: 20px; gap: 16px; }
       .dl-card > img { width: 52px; height: 52px; border-radius: 15px; }
       .dl-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
@@ -286,6 +344,11 @@
       .hero-stat { border-right: 0; margin-right: 0; padding-right: 0; min-width: 44%; }
       .road-item { flex-wrap: wrap; }
       .st { margin-left: 48px; }
+      .custom-panel { padding: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .marquee { overflow-x: auto; }
+      .marquee-track { animation: none; }
     }
   </style>
 </head>
@@ -299,12 +362,13 @@
 
 <header class="topbar">
   <a class="brand" href="#top" aria-label="DeepSeek(3rd) v0.8.5，回到顶部">
-    <img src="whale.png" alt="">
+    <img src="assets/icons/icon-2.webp" alt="DeepSeek(3rd) 当前图标：祢墨">
     <span>DeepSeek(3rd)</span>
     <span class="brand-ver">v0.8.5</span>
   </a>
   <nav class="topnav" aria-label="页内导航">
-    <a href="#why">为什么</a>
+    <a href="#icons">角色图标</a>
+    <a href="#custom">自定义</a>
     <a href="#features">功能</a>
     <a href="#new">0.8.5</a>
     <a href="#download">下载</a>
@@ -319,12 +383,14 @@
     <div class="toc-label">CONTENTS / 目录</div>
     <ol>
       <li><a href="#overview" data-toc="overview"><span class="toc-n">00</span>总览</a></li>
-      <li><a href="#why" data-toc="why"><span class="toc-n">01</span>为什么</a></li>
-      <li><a href="#features" data-toc="features"><span class="toc-n">02</span>功能</a></li>
-      <li><a href="#new" data-toc="new"><span class="toc-n">03</span>0.8.5 新版</a></li>
-      <li><a href="#download" data-toc="download"><span class="toc-n">04</span>下载</a></li>
-      <li><a href="#roadmap" data-toc="roadmap"><span class="toc-n">05</span>下一步</a></li>
-      <li><a href="#faq" data-toc="faq"><span class="toc-n">06</span>问答</a></li>
+      <li><a href="#icons" data-toc="icons"><span class="toc-n">01</span>角色图标</a></li>
+      <li><a href="#custom" data-toc="custom"><span class="toc-n">02</span>自定义</a></li>
+      <li><a href="#why" data-toc="why"><span class="toc-n">03</span>为什么</a></li>
+      <li><a href="#features" data-toc="features"><span class="toc-n">04</span>功能</a></li>
+      <li><a href="#new" data-toc="new"><span class="toc-n">05</span>0.8.5 新版</a></li>
+      <li><a href="#download" data-toc="download"><span class="toc-n">06</span>下载</a></li>
+      <li><a href="#roadmap" data-toc="roadmap"><span class="toc-n">07</span>下一步</a></li>
+      <li><a href="#faq" data-toc="faq"><span class="toc-n">08</span>问答</a></li>
     </ol>
     <div class="toc-foot">
       <b>v0.8.5</b>
@@ -355,32 +421,111 @@
         </div>
       </div>
 
-      <figure class="hero-shot" aria-label="DeepSeek(3rd) 0.8.5 聊天首页界面示意">
-        <span class="stamp">v0.8.5</span>
-        <div class="mock-phone" aria-hidden="true">
-          <div class="mock-status"><span>09:41</span><span>▮▮▮ 5G</span></div>
-          <div class="mock-top">
-            <span class="mock-icon">☰</span>
-            <div class="mock-right"><span class="mock-icon">◖</span><span class="mock-icon">⋮</span></div>
-          </div>
-          <div class="mock-title">新对话</div>
-          <div class="mock-center">
-            <img src="whale.png" alt="">
-            <p>晚上好，今天也辛苦啦。<br>想聊点什么？</p>
-          </div>
-          <div class="mock-composer">
-            <div class="mock-ph">发消息或按住说话</div>
-            <div class="mock-row"><span class="mock-chip">⌕ 智能搜索</span><span class="mock-icons"><span>＋</span><span>☷</span><span>◉</span></span></div>
-          </div>
-          <div class="mock-note">内容由 AI 生成，请仔细甄别</div>
-        </div>
-        <figcaption><span class="live-dot"></span>界面示意 · 玻璃顶栏 / 模型入口 / 聊天首页</figcaption>
+      <figure class="hero-shot hero-shot--real" aria-label="DeepSeek(3rd) 0.8.5 聊天首页真机截图">
+        <span class="stamp">v0.8.5 · 真机</span>
+        <img class="hero-real" src="assets/shots/chat-home.webp" width="720" height="1607" alt="DeepSeek(3rd) 聊天首页真机截图：新对话、小米 MiMo 问候语与输入框" loading="eager" decoding="async">
+        <figcaption><span class="live-dot"></span>真机截图 · 聊天首页 · 0.8.5</figcaption>
       </figure>
     </header>
 
+    <!-- CHARACTER ICONS -->
+    <section class="sec sec--first" id="icons" aria-labelledby="h-icons">
+      <div class="sec-kicker">01 / 角色图标</div>
+      <div class="band-head">
+        <h2 id="h-icons">把桌面，<br>换成喜欢的角色。</h2>
+        <div class="band-copy">
+          <p>10 位角色 + 原版图标，共 11 款可选。在「设置 → 外观与个性化 → 桌面图标」里随时切换，点选后桌面图标稍后更新。</p>
+          <span class="now-icon"><img src="assets/icons/icon-2.webp" alt="">当前图标 · 祢墨</span>
+        </div>
+      </div>
+
+      <div class="marquee" aria-label="可选角色桌面图标，横向滚动展示">
+        <div class="marquee-track">
+          <div class="marquee-group">
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-0.webp" alt="小鲸鱼角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">小鲸鱼</div><div class="char-desc">蓝发小鲸鱼，头顶「3rd.」气泡</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-1.webp" alt="克鲁小姐角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">克鲁小姐</div><div class="char-desc">橙发花饰，捧着书的少女</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-2.webp" alt="祢墨角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">祢墨 <span class="char-badge">当前</span></div><div class="char-desc">白兔耳 + 橙黑发饰，抱小兔</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-3.webp" alt="熙雨角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">熙雨</div><div class="char-desc">珊瑚粉短发，白贝雷帽配粉结</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-4.webp" alt="基米喵角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">基米喵</div><div class="char-desc">蓝紫猫耳，举着「基米」小牌</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-5.webp" alt="格洛克角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">格洛克</div><div class="char-desc">金色双马尾，黑色小礼服</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-6.webp" alt="龙姐角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">龙姐</div><div class="char-desc">银发小龙角，白裙礼服</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-7.webp" alt="菜包角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">菜包</div><div class="char-desc">棕发红围巾，暖呼呼的日常</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-8.webp" alt="莉莉角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">莉莉</div><div class="char-desc">奶白猫耳卷发，蓝色蝴蝶结</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-9.webp" alt="瑶瑶绫仙角色桌面图标" loading="lazy"></span><div class="char-info"><div class="char-name">瑶瑶绫仙</div><div class="char-desc">银发红簪，小铃铛点缀</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-old.webp" alt="原版图标" loading="lazy"></span><div class="char-info"><div class="char-name">原版图标</div><div class="char-desc">最初的蓝鲸女仆 + 「3rd.」标识</div></div></div>
+          </div>
+          <div class="marquee-group" aria-hidden="true">
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-0.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">小鲸鱼</div><div class="char-desc">蓝发小鲸鱼，头顶「3rd.」气泡</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-1.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">克鲁小姐</div><div class="char-desc">橙发花饰，捧着书的少女</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-2.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">祢墨 <span class="char-badge">当前</span></div><div class="char-desc">白兔耳 + 橙黑发饰，抱小兔</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-3.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">熙雨</div><div class="char-desc">珊瑚粉短发，白贝雷帽配粉结</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-4.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">基米喵</div><div class="char-desc">蓝紫猫耳，举着「基米」小牌</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-5.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">格洛克</div><div class="char-desc">金色双马尾，黑色小礼服</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-6.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">龙姐</div><div class="char-desc">银发小龙角，白裙礼服</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-7.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">菜包</div><div class="char-desc">棕发红围巾，暖呼呼的日常</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-8.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">莉莉</div><div class="char-desc">奶白猫耳卷发，蓝色蝴蝶结</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-9.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">瑶瑶绫仙</div><div class="char-desc">银发红簪，小铃铛点缀</div></div></div>
+            <div class="char-card"><span class="char-art"><img src="assets/icons/icon-old.webp" alt="" loading="lazy"></span><div class="char-info"><div class="char-name">原版图标</div><div class="char-desc">最初的蓝鲸女仆 + 「3rd.」标识</div></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="band-foot">
+        <p>有自绘图标欢迎投稿：可在设置页「问题反馈」联系我，或通过我的个人主页上的任意联系方式投稿；入选会写入<strong>贡献名单</strong>（以后单开一页）。</p>
+        <a class="btn btn-secondary" href="https://github.com/syskuku/deepseek-3rd/releases/tag/v0.8.5" target="_blank" rel="noopener">0.8.5 版本说明 ↗</a>
+      </div>
+    </section>
+
+    <!-- CUSTOMIZATION -->
+    <section class="sec" id="custom" aria-labelledby="h-custom">
+      <div class="sec-kicker">02 / 自定义</div>
+      <h2 id="h-custom">不只一套皮肤，<br>是<span class="blue">你的</span>界面。</h2>
+      <p class="sec-lede">从桌面图标、主题强调色到背景玻璃，DeepSeek(3rd) 把外观的每一层都打开给你调。改完立刻在聊天首页里看到效果。</p>
+
+      <div class="custom-grid">
+        <figure class="shot-card">
+          <img src="assets/shots/appearance.webp" width="720" height="694" alt="DeepSeek(3rd) 0.8.5 真机截图：外观与个性化页面的桌面图标选择网格，当前选中祢墨" loading="lazy">
+          <figcaption><b>外观与个性化</b><span class="shot-tag">真机截图</span></figcaption>
+        </figure>
+
+        <div class="custom-panel">
+          <div class="custom-item">
+            <span class="custom-num">01</span>
+            <div>
+              <h3>主题 · 六种强调色</h3>
+              <p>系统 / 浅色 / 深色 / 纯黑 AMOLED，四档主题；蓝、紫、绿、橙、粉、青六种强调色，随你选。</p>
+              <div class="custom-swatches" aria-label="主题强调色：蓝、紫、绿、橙、粉、青"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="custom-item">
+            <span class="custom-num">02</span>
+            <div>
+              <h3>桌面图标 · 11 款角色</h3>
+              <p>10 位角色 + 原版图标，全部自适应取边；在「外观与个性化」里点选即换。当前是<strong>祢墨</strong>。</p>
+              <div class="custom-tags"><span>小鲸鱼</span><span>克鲁小姐</span><span>祢墨</span><span>熙雨</span><span>基米喵</span><span>格洛克</span><span>龙姐</span><span>菜包</span><span>莉莉</span><span>瑶瑶绫仙</span><span>原版图标</span></div>
+            </div>
+          </div>
+          <div class="custom-item">
+            <span class="custom-num">03</span>
+            <div>
+              <h3>聊天背景 · 蒙版与模糊分开调</h3>
+              <p>背景蒙版不透明度越高，底图越淡；背景模糊可单独开。输入框与侧边栏也能各自设置透明磨砂和模糊半径。</p>
+            </div>
+          </div>
+          <div class="custom-item">
+            <span class="custom-num">04</span>
+            <div>
+              <h3>字体 · 问候标识 · 界面细节</h3>
+              <p>字体可一键下载 MiSans；首页问候语与模型标识可开关；聊天背景、输入框、侧边栏在「调整聊天页面界面样式」里边调边看。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="custom-call"><strong>最像“你的客户端”的部分：</strong>从图标到玻璃，从主题色到背景模糊，换个服务商之外，也能换个心情。以后还会开放图标投稿贡献名单页。</p>
+    </section>
+
     <!-- WHY -->
-    <section class="sec sec--first" id="why" aria-labelledby="h-why">
-      <div class="sec-kicker">01 / 为什么</div>
+    <section class="sec" id="why" aria-labelledby="h-why">
+      <div class="sec-kicker">03 / 为什么</div>
       <h2 id="h-why">对话是你的资产，<br>不该有保质期。</h2>
       <p class="sec-lede">长对话里沉淀着项目上下文、学习记录和创作灵感。当平台给续聊加上期限，这些积累就被人为截断。DeepSeek(3rd) 把控制权还给你：<strong>密钥在本地，请求直连服务商，历史由你保管。</strong></p>
 
@@ -410,7 +555,7 @@
 
     <!-- FEATURES -->
     <section class="sec" id="features" aria-labelledby="h-features">
-      <div class="sec-kicker">02 / 功能</div>
+      <div class="sec-kicker">04 / 功能</div>
       <h2 id="h-features">从官方 demo 出发，<br>把选择权补回来。</h2>
       <p class="sec-lede">基于 DeepSeek 官方 chat-demo 移植，沿用协议与消息树；再把模型、外观和搜索能力，做成你真正能用得上的东西。</p>
 
@@ -474,7 +619,7 @@
 
     <!-- WHAT'S NEW -->
     <section class="sec" id="new" aria-labelledby="h-new">
-      <div class="sec-kicker">03 / 0.8.5 新版</div>
+      <div class="sec-kicker">05 / 0.8.5 新版</div>
       <h2 id="h-new">这一版，<br>把界面和选择权一起交给你。</h2>
       <p class="sec-lede">0.8.5 已发布。玻璃不只是装饰，它贯穿顶栏、弹出菜单、对话框与输入框；而指挥它的，始终是你。</p>
 
@@ -506,12 +651,12 @@
 
     <!-- DOWNLOAD -->
     <section class="sec" id="download" aria-labelledby="h-download">
-      <div class="sec-kicker">04 / 下载</div>
+      <div class="sec-kicker">06 / 下载</div>
       <h2 id="h-download">三分钟开始，<br>不再受期限打扰。</h2>
       <p class="sec-lede">安装后填入你在 DeepSeek 开放平台创建的 API Key 即可使用。旧版本可直接覆盖安装，Key 与会话保留。</p>
 
       <div class="dl-card">
-        <img src="whale.png" alt="DeepSeek(3rd)">
+        <img src="assets/icons/icon-2.webp" alt="DeepSeek(3rd) 当前图标：祢墨">
         <div class="dl-meta">
           <h3>DeepSeek(3rd) <span class="ver">v0.8.5</span></h3>
           <p>Android 客户端 · 2026-12-24 发布 · Miuix 玻璃界面、多模型服务商、联网搜索与个性化。</p>
@@ -529,7 +674,7 @@
 
     <!-- ROADMAP -->
     <section class="sec" id="roadmap" aria-labelledby="h-roadmap">
-      <div class="sec-kicker">05 / 下一步</div>
+      <div class="sec-kicker">07 / 下一步</div>
       <h2 id="h-roadmap">接下来要做什么</h2>
       <p class="sec-lede">0.8.5 已发布；账号同步仍是长期重点，让对话在多台设备间流动，同时不经过我们的服务器。</p>
 
@@ -560,7 +705,7 @@
 
     <!-- FAQ -->
     <section class="sec" id="faq" aria-labelledby="h-faq">
-      <div class="sec-kicker">06 / 问答</div>
+      <div class="sec-kicker">08 / 问答</div>
       <h2 id="h-faq">你可能想问</h2>
 
       <div class="faq">
