@@ -460,3 +460,31 @@
   .marquee-track { animation: none !important; }
   .js-anim .reveal { opacity: 1; transform: none; transition: none; }
 }
+/* ==========================================================================
+   v3.1 — topbar Syskuku Home entry + clickable hero screenshot toggle
+   ========================================================================== */
+.home-entry { display: inline-flex; align-items: center; gap: 4px; padding: 8px 13px; border-radius: 999px; border: 1px solid transparent; background: var(--blue-soft); color: var(--accent-deep); font-size: 12px; line-height: 1.2; font-weight: 800; white-space: nowrap; transition: background .2s var(--ease), color .2s var(--ease), transform .15s var(--ease); }
+.home-entry:hover { background: var(--accent); color: #fff; }
+.home-entry:active { transform: scale(.97); }
+.hero-shot[role="button"] { cursor: pointer; }
+.hero-shot[role="button"]:hover { box-shadow: var(--shadow-float), var(--shadow-soft); }
+.hero-shot[role="button"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.hero-shot .hero-real { transition: opacity .22s var(--ease); }
+.hero-shot .hero-real.swapping { opacity: .3; }
+.hero-shot figcaption { min-height: 24px; }
+.hero-swap { margin-left: auto; color: var(--accent-deep); font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+@media (max-width: 900px) {
+  .topbar { gap: 14px; }
+  .topnav { gap: 14px; font-size: 12px; }
+  .home-entry { padding: 7px 10px; font-size: 11px; }
+  .home-prefix { display: none; }
+}
+@media (max-width: 760px) {
+  .home-entry { margin-left: auto; }
+  .topbar-note { display: none; }
+}
+.hero-lede { text-wrap: balance; }
+@media (max-width: 520px) {
+  .hero-lede { font-size: 15.5px; line-height: 1.8; }
+  .hero-copy > .hero-actions { row-gap: 8px; }
+}

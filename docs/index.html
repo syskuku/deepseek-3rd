@@ -33,6 +33,7 @@
     <a href="https://github.com/syskuku/deepseek-3rd" class="topnav-ext" target="_blank" rel="noopener">GitHub ↗</a>
   </nav>
   <span class="topbar-note">开源 MIT · 非官方客户端</span>
+  <a class="home-entry" href="https://www.imikufans.com/" target="_blank" rel="noopener" aria-label="访问 Syskuku Home 个人主页"><span class="home-prefix">访问</span>Syskuku Home ↗</a>
 </header>
 
 <div class="shell">
@@ -64,7 +65,7 @@
         <div class="hero-copy">
           <div class="eyebrow"><span class="live-dot"></span>DeepSeek(3rd) · Android · v0.8.5</div>
           <h1 id="hero-title">不止一种模型，<br>也不止<span class="blue">一种样子。</span></h1>
-          <p class="hero-lede">8 家模型服务商、4 档主题、6 种强调色、11 款桌面图标。<strong>用自己的 API Key，直连你选的模型；</strong>把玻璃界面、背景和字体，<strong>调成你的样子。</strong></p>
+          <p class="hero-lede">8 家模型服务商、4 档主题、6 种强调色、11 款桌面图标。<strong>用自己的 API Key 直连所选模型，</strong>把玻璃界面、背景和字体，<strong>调成你的样子。</strong></p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="#download">下载 Android 版 <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
             <a class="btn btn-secondary" href="customize.html">自定义专题</a>
@@ -83,11 +84,11 @@
           <span class="hero-chip chip-a">Miuix 玻璃界面</span>
           <span class="hero-chip chip-b">8 家模型服务商</span>
           <span class="hero-chip chip-c">11 款角色图标</span>
-          <figure class="hero-shot hero-shot--real" aria-label="DeepSeek(3rd) 0.8.5 聊天首页真机截图">
-            <span class="stamp">v0.8.5 · 真机</span>
-            <img class="hero-real" src="assets/shots/home-plain.webp" width="720" height="1607" alt="DeepSeek(3rd) 0.8.5 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框" loading="eager" decoding="async">
-            <figcaption><span class="live-dot"></span>真机截图 · 极简首页</figcaption>
-          </figure>
+          <figure class="hero-shot hero-shot--real" id="heroShot" role="button" tabindex="0" aria-label="真机聊天首页截图；点击切换为有自定义背景的截图" aria-pressed="false" title="点击切换：有自定义背景版">
+        <span class="stamp">v0.8.5 · 真机</span>
+        <img class="hero-real" id="heroShotImg" src="assets/shots/home-plain.webp" width="720" height="1607" alt="DeepSeek(3rd) 0.8.5 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框" loading="eager" decoding="async">
+        <figcaption><span class="live-dot"></span><span id="heroShotCaption">真机截图 · 极简首页</span><span class="hero-swap" id="heroSwap">↻ 点击切换 · 自定义版</span></figcaption>
+      </figure>
         </div>
       </div>
 
@@ -135,7 +136,7 @@
           </div>
         </div>
         <div class="hero-icons-foot">
-          <span>有自绘图标欢迎投稿：设置页「问题反馈」，或通过我的个人主页上的任意联系方式投稿；入选会写入贡献名单（以后单开一页）。</span>
+          <span>有自绘图标欢迎投稿：可在设置页「问题反馈」联系我，也可以去 <a href="https://www.imikufans.com/" target="_blank" rel="noopener">我的主页</a> 找我的任意联系方式 / 平台投稿图标；入选会写入贡献名单（以后单开一页）。</span>
           <a href="characters.html">打开角色图鉴 →</a>
         </div>
       </div>
@@ -379,6 +380,7 @@
         <a href="https://github.com/syskuku/deepseek-3rd/issues" target="_blank" rel="noopener">Issues</a>
         <a href="https://github.com/deepseek-ai/chat-demo" target="_blank" rel="noopener">上游 chat-demo</a>
         <a href="https://platform.deepseek.com" target="_blank" rel="noopener">DeepSeek 开放平台</a>
+        <a href="https://www.imikufans.com/" target="_blank" rel="noopener">Syskuku Home ↗</a>
       </div>
       <p class="legal">本应用为社区第三方移植作品，与 DeepSeek 官方无关。基于 deepseek-ai/chat-demo，MIT License · Copyright (c) 2026 DeepSeek；第三方组件（OkHttp、kotlinx、Markwon、Miuix、AndroidX、Tink）依 Apache-2.0 授权。许可全文随仓库与 APK 分发，应用内「设置 → 关于与开源许可」可查。API Key 仅存本机，请求直连你选择的模型服务商。</p>
     </footer>
@@ -389,6 +391,38 @@
 <script>
   (function () {
     document.documentElement.classList.add('js-anim');
+
+    // hero screenshot: click / keyboard toggles between plain home and custom-background home
+    var heroShot = document.getElementById('heroShot');
+    if (heroShot) {
+      var heroImg = document.getElementById('heroShotImg');
+      var heroCaption = document.getElementById('heroShotCaption');
+      var heroSwap = document.getElementById('heroSwap');
+      var heroPlainSrc = 'assets/shots/home-plain.webp';
+      var heroCustomSrc = 'assets/shots/home-background.webp';
+      var heroPlainAlt = 'DeepSeek(3rd) 0.8.5 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框';
+      var heroCustomAlt = 'DeepSeek(3rd) 0.8.5 真机聊天首页（有自定义背景）：模糊壁纸、磨砂输入框与蓝色小鲸鱼标识';
+      var heroCustom = false;
+      var heroPreload = new Image(); heroPreload.src = heroCustomSrc;
+      function toggleHeroShot() {
+        heroCustom = !heroCustom;
+        heroShot.setAttribute('aria-pressed', heroCustom ? 'true' : 'false');
+        heroShot.setAttribute('aria-label', heroCustom ? '真机聊天首页截图（有自定义背景）；点击切回极简首页截图' : '真机聊天首页截图；点击切换为有自定义背景的截图');
+        heroShot.title = heroCustom ? '点击切回：极简首页版' : '点击切换：有自定义背景版';
+        heroImg.classList.add('swapping');
+        window.setTimeout(function () {
+          heroImg.src = heroCustom ? heroCustomSrc : heroPlainSrc;
+          heroImg.alt = heroCustom ? heroCustomAlt : heroPlainAlt;
+          heroCaption.textContent = heroCustom ? '真机截图 · 有自定义背景' : '真机截图 · 极简首页';
+          heroSwap.textContent = heroCustom ? '↻ 再点切回 · 极简版' : '↻ 点击切换 · 自定义版';
+          heroImg.classList.remove('swapping');
+        }, 170);
+      }
+      heroShot.addEventListener('click', toggleHeroShot);
+      heroShot.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHeroShot(); }
+      });
+    }
     var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var links = Array.prototype.slice.call(document.querySelectorAll('.toc a[data-toc]'));
     var topLinks = Array.prototype.slice.call(document.querySelectorAll('.topnav a[href^="#"]'));

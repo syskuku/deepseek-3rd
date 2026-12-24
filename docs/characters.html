@@ -28,6 +28,8 @@
     .char-tile-desc { font-size: 12px; line-height: 1.65; color: var(--ink2); min-height: 40px; }
     .char-tile-more { margin-top: auto; padding-top: 2px; font-size: 11px; font-weight: 700; color: var(--accent-deep); }
     .char-tile-current { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 9px; font-weight: 700; line-height: 1.25; }
+    .char-submit { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 24px; padding: 12px 16px; border-radius: 14px; background: var(--blue-soft); font-size: 12px; line-height: 1.7; color: var(--ink2); }
+    .char-submit a { color: var(--accent-deep); font-weight: 700; }
     .char-help { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
     .help-card { background: var(--surface); border-radius: 20px; padding: 20px 22px; }
     .help-card h2 { margin: 0 0 5px; font-size: 17px; font-weight: 800; }
@@ -78,9 +80,44 @@
       .character-tile { transition: none; }
       .char-modal-card { animation: none; }
     }
+
+    /* ---------- visual polish: character hero art + motion ---------- */
+    .characters-page { background: radial-gradient(ellipse 70% 440px at 82% 90px, rgba(229, 237, 255, .92) 0, rgba(229, 237, 255, 0) 72%), var(--paper); }
+    .sub-hero { position: relative; align-items: center; }
+    .sub-hero::before { content: ""; position: absolute; pointer-events: none; z-index: 0; width: 320px; height: 320px; top: -40px; right: -60px; border-radius: 50%; background: radial-gradient(circle, rgba(37, 99, 235, .14), rgba(37, 99, 235, 0) 68%); filter: blur(4px); }
+    .sub-hero > * { position: relative; z-index: 1; }
+    .sub-note { max-width: 570px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed var(--line-strong); font-size: 12.5px; line-height: 1.75; color: var(--ink2); }
+    .sub-note b { color: var(--ink); }
+    .char-feature { position: relative; margin: 0; min-height: 360px; padding: 30px 22px 19px; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; isolation: isolate; border-radius: 32px; background: radial-gradient(circle at 50% 34%, #fff 0, #EEF5FF 48%, #D9E8FF 100%); box-shadow: 0 22px 52px rgba(37, 99, 235, .17), inset 0 1px 0 rgba(255, 255, 255, .9); }
+    .char-feature::after { content: ""; position: absolute; inset: 11px; border: 1px dashed rgba(37, 99, 235, .24); border-radius: 24px; pointer-events: none; }
+    .feature-tag { position: absolute; left: 25px; top: 21px; z-index: 2; font-family: var(--font-num); font-size: 9.5px; font-weight: 800; letter-spacing: .1em; color: var(--accent-deep); }
+    .feature-halo { position: absolute; z-index: -1; width: 284px; height: 284px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .96) 0, rgba(255, 255, 255, .38) 44%, rgba(255, 255, 255, 0) 70%); }
+    .char-feature > img { width: 268px; height: 268px; object-fit: contain; filter: drop-shadow(0 18px 24px rgba(23, 70, 176, .16)); animation: featureFloat 6.5s ease-in-out infinite; }
+    @keyframes featureFloat { 0%, 100% { transform: translateY(0) rotate(-1.6deg); } 50% { transform: translateY(-8px) rotate(1.4deg); } }
+    .char-feature figcaption { display: inline-flex; align-items: center; gap: 6px; z-index: 1; margin-top: 3px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, .86); border: 1px solid rgba(37, 99, 235, .16); color: var(--accent-deep); font-size: 11px; font-weight: 800; }
+
+    .character-grid { counter-reset: char; }
+    .character-tile { counter-increment: char; animation: cardEnter .55s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+    .character-tile::before { content: counter(char, decimal-leading-zero); position: absolute; top: 21px; right: 20px; font-family: var(--font-num); font-size: 10px; font-weight: 800; letter-spacing: .08em; color: var(--ink3); opacity: .62; pointer-events: none; }
+    .character-tile:hover { transform: translateY(-5px) rotate(-.35deg); box-shadow: 0 20px 46px rgba(52, 32, 16, .13), inset 0 0 0 1px rgba(37, 99, 235, .16); }
+    .char-portrait img { transition: transform .35s var(--ease); }
+    .character-tile:hover .char-portrait img { transform: scale(1.055) rotate(-2.2deg); }
+    .character-tile .char-tile-more { transition: transform .22s var(--ease), color .22s var(--ease); }
+    .character-tile:hover .char-tile-more { transform: translateX(3px); color: var(--accent); }
+    @keyframes cardEnter { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: none; } }
+
+    @media (max-width: 760px) {
+      .char-feature { width: 100%; max-width: 320px; min-height: 0; margin: 22px auto 0; padding: 28px 18px 17px; border-radius: 26px; }
+      .char-feature > img { width: 218px; height: 218px; }
+      .feature-tag { left: 21px; top: 18px; }
+      .sub-note { margin-top: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .char-feature > img, .character-tile { animation: none; }
+    }
   </style>
 </head>
-<body id="top">
+<body id="top" class="characters-page">
 
 <header class="topbar">
   <a class="brand" href="index.html" aria-label="返回 DeepSeek(3rd) 首页">
@@ -97,18 +134,30 @@
     <a href="https://github.com/syskuku/deepseek-3rd" class="topnav-ext" target="_blank" rel="noopener">GitHub ↗</a>
   </nav>
   <span class="topbar-note">角色图鉴 · 11 款</span>
+  <a class="home-entry" href="https://www.imikufans.com/" target="_blank" rel="noopener" aria-label="访问 Syskuku Home 个人主页"><span class="home-prefix">访问</span>Syskuku Home ↗</a>
 </header>
 
 <main class="sub-shell">
   <a class="back-link" href="index.html">← 回到首页</a>
   <header class="sub-hero">
-    <div>
-      <div class="eyebrow"><span class="live-dot"></span>CHARACTER ICONS · DeepSeek(3rd)</div>
+    <div class="sub-hero-copy">
+      <div class="eyebrow"><span class="live-dot"></span>CHARACTER ARCHIVE · DeepSeek(3rd)</div>
       <h1>给桌面，<br>挑一位<span class="blue">住进来。</span></h1>
       <p>11 款桌面图标都出自同一套角色画集：10 位性格各异的角色，加上最初的蓝鲸女仆。点任意一张卡片，查看大图和介绍。</p>
+      <p class="sub-note">现在使用 <b>小鲸鱼</b>。想换的时候，到「设置 → 外观与个性化 → 桌面图标」里点一下即可，桌面图标稍后自动更新；换完随时可以回来再看。</p>
     </div>
-    <p class="sub-lede">现在使用 <b>小鲸鱼</b>。想换的时候，到「设置 → 外观与个性化 → 桌面图标」里点一下即可，桌面图标稍后自动更新；换完随时可以回来再看。</p>
+    <figure class="char-feature" aria-label="当前使用的小鲸鱼角色图标大图">
+      <span class="feature-tag">CURRENT ICON · 01 / 11</span>
+      <span class="feature-halo" aria-hidden="true"></span>
+      <img src="assets/icons/icon-0-512.webp" alt="当前使用的小鲸鱼角色图标大图" width="512" height="512">
+      <figcaption><span class="live-dot"></span>当前使用 · 小鲸鱼</figcaption>
+    </figure>
   </header>
+
+  <div class="char-submit">
+    <span>有自绘图标？欢迎投稿。可在设置页「问题反馈」联系我，或去我的主页找任意联系方式 / 平台。</span>
+    <a href="https://www.imikufans.com/" target="_blank" rel="noopener">去 Syskuku Home 投稿图标 →</a>
+  </div>
 
   <section aria-label="全部角色桌面图标">
     <div class="character-grid">
@@ -188,7 +237,7 @@
     </div>
     <div class="help-card">
       <h2>有自绘图标想投稿？</h2>
-      <p>欢迎在设置页「问题反馈」联系我，或通过我的个人主页上的任意联系方式投稿；入选作品会写入贡献名单，之后会单开一页展示。也欢迎到 <a href="customize.html">自定义专题</a> 看看还能调些什么。</p>
+      <p>欢迎在设置页「问题反馈」联系我，也可以去 <a href="https://www.imikufans.com/" target="_blank" rel="noopener">我的主页（Syskuku Home）</a> 找我的任意联系方式 / 平台投稿图标；入选作品会写入贡献名单，之后会单开一页展示。也欢迎到 <a href="customize.html">自定义专题</a> 看看还能调些什么。</p>
     </div>
   </div>
 
@@ -198,6 +247,7 @@
       <a href="customize.html">自定义专题</a>
       <a href="https://github.com/syskuku/deepseek-3rd" target="_blank" rel="noopener">GitHub</a>
       <a href="https://github.com/syskuku/deepseek-3rd/releases/tag/v0.8.5" target="_blank" rel="noopener">v0.8.5 更新说明</a>
+      <a href="https://www.imikufans.com/" target="_blank" rel="noopener">Syskuku Home ↗</a>
     </div>
     <p class="legal">DeepSeek(3rd) 为社区第三方移植作品，与 DeepSeek 官方无关。角色图标与界面仍以应用内实际显示为准。</p>
   </footer>
@@ -275,7 +325,9 @@
       return chars.findIndex(function (c) { return c.id === id; });
     }
 
-    Array.prototype.slice.call(document.querySelectorAll('.character-tile')).forEach(function (tile) {
+    var tileList = Array.prototype.slice.call(document.querySelectorAll('.character-tile'));
+    tileList.forEach(function (tile, i) { tile.style.setProperty('--i', i); });
+    tileList.forEach(function (tile) {
       tile.addEventListener('click', function () { show(fromId(tile.getAttribute('data-id'))); });
     });
     closeBtn.addEventListener('click', hide);
