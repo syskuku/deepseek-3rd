@@ -488,3 +488,6 @@
   .hero-lede { font-size: 15.5px; line-height: 1.8; }
   .hero-copy > .hero-actions { row-gap: 8px; }
 }
+@media (max-width: 760px) {
+  .home-prefix { display: inline; }
+}
