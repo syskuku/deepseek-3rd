@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>自定义专题 — DeepSeek(3rd)</title>
+  <meta name="description" content="DeepSeek(3rd) 0.8.5 自定义专题：主题、六种强调色、字体、11 款图标、聊天背景蒙版与模糊、输入框和侧边栏磨砂玻璃，聊天界面高度可自定义。">
+  <link rel="icon" type="image/webp" href="assets/icons/icon-0.webp">
+  <link rel="stylesheet" href="assets/site.css">
+  <style>
+    .sub-shell { max-width: 1120px; margin: 0 auto; padding: 0 24px 72px; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 26px; color: var(--ink3); font-size: 12px; font-weight: 600; }
+    .back-link:hover { color: var(--accent-deep); }
+    .sub-hero { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 36px; align-items: end; padding: 30px 0 8px; }
+    .sub-hero h1 { margin: 16px 0 14px; font-size: clamp(42px, 5.4vw, 72px); line-height: 1.1; letter-spacing: -.045em; font-weight: 900; }
+    .sub-hero h1 .blue { color: var(--accent); }
+    .sub-hero p { max-width: 580px; color: var(--ink2); font-size: 15px; line-height: 1.8; }
+    .sub-lede { font-size: 13px; line-height: 1.8; color: var(--ink2); padding-bottom: 5px; }
+    .sub-lede b { color: var(--ink); }
+    .sub-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+
+    .custom-block { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 34px; align-items: center; padding: 46px 0 38px; border-top: 1px solid var(--line); scroll-margin-top: 76px; }
+    .custom-block.flip { grid-template-columns: 390px minmax(0, 1fr); }
+    .custom-block.flip .block-shots { order: -1; }
+    .block-copy .sec-kicker { margin-bottom: 12px; }
+    .custom-block h2 { margin: 0 0 12px; font-size: clamp(27px, 3.2vw, 38px); line-height: 1.22; letter-spacing: -.03em; font-weight: 900; }
+    .custom-block h2 .blue { color: var(--accent); }
+    .custom-block p { max-width: 560px; font-size: 14px; line-height: 1.8; color: var(--ink2); }
+    .check-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+    .check-list li { position: relative; padding-left: 21px; font-size: 13px; line-height: 1.7; color: var(--ink2); }
+    .check-list li::before { content: "✓"; position: absolute; left: 0; top: 0; font-size: 12px; font-weight: 800; color: var(--accent-deep); }
+    .check-list strong { color: var(--ink); }
+    .block-shots { display: grid; gap: 12px; }
+    .block-shots.two { grid-template-columns: 1fr 1fr; }
+    .block-shots.single { grid-template-columns: 1fr; max-width: 264px; width: 100%; margin-left: auto; }
+    .custom-block.flip .block-shots.single { margin-left: 0; margin-right: auto; }
+    .shot { margin: 0; padding: 7px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-soft); }
+    .shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+    .shot figcaption { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 6px 3px; font-size: 10.5px; color: var(--ink3); }
+    .shot figcaption b { color: var(--ink2); font-weight: 700; }
+    .shot-tag { font-family: var(--font-num); font-size: 9px; font-weight: 700; letter-spacing: .05em; color: var(--accent-deep); white-space: nowrap; }
+
+    .theme-card, .icon-card { background: var(--surface); border-radius: 22px; padding: 22px 24px; }
+    .theme-card h3, .icon-card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 800; }
+    .theme-card p, .icon-card p { font-size: 12.5px; line-height: 1.72; color: var(--ink2); }
+    .big-swatches { display: flex; gap: 9px; margin: 14px 0 12px; }
+    .big-swatches i { width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(20, 30, 50, .08); display: block; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .3); }
+    .big-swatches i:nth-child(1) { background: #2563EB; }
+    .big-swatches i:nth-child(2) { background: #7C4DFF; }
+    .big-swatches i:nth-child(3) { background: #21A366; }
+    .big-swatches i:nth-child(4) { background: #F59E0B; }
+    .big-swatches i:nth-child(5) { background: #EC4899; }
+    .big-swatches i:nth-child(6) { background: #0EA5A4; }
+    .theme-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+    .theme-pills span { padding: 4px 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); font-size: 11px; color: var(--ink2); }
+    .mini-icons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+    .mini-icons img { width: 38px; height: 38px; border-radius: 11px; background: var(--blue-soft); object-fit: contain; padding: 2px; }
+    .mini-icons a { display: inline-flex; align-items: center; justify-content: center; height: 38px; padding: 0 9px; border-radius: 11px; background: var(--blue-soft); color: var(--accent-deep); font-size: 10.5px; font-weight: 700; }
+    .pair-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; }
+    .pair-two .theme-card, .pair-two .icon-card { height: 100%; }
+    .custom-note { margin-top: 10px; font-size: 12px; color: var(--ink3); }
+    .custom-note a { color: var(--accent-deep); font-weight: 700; }
+
+    @media (max-width: 960px) {
+      .sub-hero { grid-template-columns: minmax(0, 1fr) 280px; }
+      .custom-block, .custom-block.flip { grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; }
+      .block-shots.single { max-width: 236px; }
+    }
+    @media (max-width: 760px) {
+      .sub-shell { padding: 0 18px 56px; }
+      .sub-hero { grid-template-columns: 1fr; gap: 8px; }
+      .sub-lede { max-width: 480px; }
+      .sub-hero h1 { font-size: 45px; }
+      .custom-block, .custom-block.flip { grid-template-columns: 1fr; gap: 18px; padding: 34px 0 28px; }
+      .custom-block.flip .block-shots { order: initial; }
+      .block-shots.single { margin: 0 auto; }
+      .custom-block.flip .block-shots.single { margin: 0 auto; }
+      .block-shots.two { max-width: 370px; margin: 0 auto; width: 100%; }
+      .pair-two { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .custom-block { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body id="top">
+
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16M13 5l7 7-7 7"/></symbol>
+</svg>
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="返回 DeepSeek(3rd) 首页">
+    <img src="assets/icons/icon-0.webp" alt="DeepSeek(3rd) 当前图标：小鲸鱼">
+    <span>DeepSeek(3rd)</span>
+    <span class="brand-ver">v0.8.5</span>
+  </a>
+  <nav class="topnav" aria-label="页面导航">
+    <a href="index.html">首页</a>
+    <a href="characters.html">角色图鉴</a>
+    <a href="customize.html" class="active">自定义</a>
+    <a href="index.html#download">下载</a>
+    <a href="index.html#faq">问答</a>
+    <a href="https://github.com/syskuku/deepseek-3rd" class="topnav-ext" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+  <span class="topbar-note">自定义专题 · HIGHLY CUSTOMIZABLE</span>
+</header>
+
+<main class="sub-shell">
+  <a class="back-link" href="index.html">← 回到首页</a>
+  <header class="sub-hero">
+    <div>
+      <div class="eyebrow"><span class="live-dot"></span>CUSTOMIZATION · DeepSeek(3rd) 0.8.5</div>
+      <h1>你的聊天界面，<br><span class="blue">高度可自定义。</span></h1>
+      <p>不只是换个皮肤：从整页背景、输入框玻璃，到主题色、字体和桌面图标，一层一层都能按你的口味来。改完立刻在聊天首页里看到效果。</p>
+      <div class="sub-actions">
+        <a class="btn btn-primary" href="index.html#download">下载 0.8.5 <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a class="btn btn-secondary" href="characters.html">角色图鉴</a>
+      </div>
+    </div>
+    <p class="sub-lede">这一页把 0.8.5 真机截图和可调项放在一起。入口都在「设置 → 外观与个性化」；想先看效果，可以从<strong>「调整聊天页面界面样式」</strong>开始，边拖边看预览。</p>
+  </header>
+
+  <section class="custom-block" id="home">
+    <div class="block-copy">
+      <div class="sec-kicker">01 / 首页与聊天背景</div>
+      <h2>聊天背景，<br>想<span class="blue">换就换。</span></h2>
+      <p>把喜欢的图放进聊天首页，自动 Crop 铺满。用蒙版把底图压淡一点，再用背景模糊调出磨砂感——两个参数互不耽误，都按自己的喜好来。</p>
+      <ul class="check-list">
+        <li><strong>背景蒙版不透明度</strong>：数值越高，底图越淡、背景越干净。</li>
+        <li><strong>背景模糊</strong>：可单独调节强度，想要清晰原图也能保留。</li>
+        <li><strong>纯色也好看</strong>：不设背景时就是干净的浅色画布，同样支持问候标识与主题色。</li>
+        <li>首页问候语按时间随机出现，<strong>DeepSeek / MiMo 模型标识</strong>可以开关。</li>
+      </ul>
+    </div>
+    <div class="block-shots two">
+      <figure class="shot">
+        <img src="assets/shots/home-background.webp" width="720" height="1607" alt="真机截图：聊天首页设置了模糊背景、蒙版与磨砂输入框" loading="lazy">
+        <figcaption><b>有背景</b><span class="shot-tag">真机截图</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="assets/shots/home-plain.webp" width="720" height="1607" alt="真机截图：聊天首页的纯色背景、蓝色鲸鱼标识和中午问候语" loading="lazy">
+        <figcaption><b>纯色</b><span class="shot-tag">真机截图</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="custom-block flip" id="input">
+    <div class="block-copy">
+      <div class="sec-kicker">02 / 输入框与侧边栏</div>
+      <h2>输入框的玻璃，<br>也能<span class="blue">自己调。</span></h2>
+      <p>聊天输入区不只是一块固定白底。打开「调整聊天页面界面样式」后，输入框会实时重绘与首页连续的同一张背景，模糊的是真实背景，而不是贴另一张图。</p>
+      <ul class="check-list">
+        <li><strong>自定义输入框</strong>：开关自定义的透明磨砂输入框。</li>
+        <li><strong>输入框不透明度</strong>：从清透到扎实，拖滑杆即时反馈。</li>
+        <li><strong>磨砂效果 + 模糊强度</strong>：磨砂可开关，强度可细调；和首页背景保持连续。</li>
+        <li><strong>侧边栏同样支持透明磨砂</strong>，并可单独调整不透明度与模糊。</li>
+      </ul>
+    </div>
+    <div class="block-shots single">
+      <figure class="shot">
+        <img src="assets/shots/input-custom.webp" width="720" height="1607" alt="真机截图：调整聊天页面界面样式，包含背景、输入框、侧边栏标签，输入框不透明度、磨砂效果和模糊强度控件" loading="lazy">
+        <figcaption><b>输入框样式设置</b><span class="shot-tag">真机截图</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="custom-block" id="models">
+    <div class="block-copy">
+      <div class="sec-kicker">03 / 模型选择面板</div>
+      <h2>玻璃，<br>一直延伸到<span class="blue">弹出面板。</span></h2>
+      <p>底部的模型按钮打开 Miuix 玻璃面板：搜索、刷新、选择模型、思考等级与模型服务商都在一起。面板会跟随你的主题强调色——粉色主题下，就是截图里这样的粉色选中态。</p>
+      <ul class="check-list">
+        <li><strong>模型选择</strong>：搜索、刷新模型列表；当前模型有勾选与主题色高亮。</li>
+        <li><strong>思考等级</strong>：在面板内直接切换，无需再进设置。</li>
+        <li><strong>模型服务商</strong>：切换后自动刷新模型列表，8 家服务可选。</li>
+      </ul>
+    </div>
+    <div class="block-shots single">
+      <figure class="shot">
+        <img src="assets/shots/model-picker.webp" width="720" height="1607" alt="真机截图：DeepSeek 模型选择玻璃面板，显示 DeepSeek-V4-Pro、DeepSeek-V4.1-Flash、思考等级为高、模型服务商为 DeepSeek" loading="lazy">
+        <figcaption><b>模型选择面板</b><span class="shot-tag">真机截图</span></figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="custom-block" id="theme" style="display:block;padding-bottom:10px">
+    <div class="block-copy">
+      <div class="sec-kicker">04 / 主题、字体与图标</div>
+      <h2>连桌面的<span class="blue">角色</span>，<br>也由你选。</h2>
+      <p>系统 / 浅色 / 深色 / 纯黑 AMOLED 四档主题，六种强调色随你切换；字体可选系统默认，也可以在设置里一键下载 MiSans。桌面图标有 10 位角色与原版图标可选，全部自适应取边。</p>
+      <p class="custom-note">想仔细看每一款角色？去 <a href="characters.html">角色图鉴</a>，点击大图与介绍。<br>外观设置只影响本机界面，随时可以恢复默认，不会动你的对话与 API Key。</p>
+    </div>
+    <div class="block-shots">
+      <div class="pair-two">
+        <div class="theme-card">
+          <h3>主题 · 六种强调色</h3>
+          <p>四档明暗主题与六种强调色，界面跟随你选的颜色。</p>
+          <div class="big-swatches" aria-label="主题强调色：蓝、紫、绿、橙、粉、青"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div class="theme-pills"><span>系统</span><span>浅色</span><span>深色</span><span>纯黑</span></div>
+        </div>
+        <div class="icon-card">
+          <h3>角色桌面图标</h3>
+          <p>10 位角色 + 原版图标，共 11 款。当前使用小鲸鱼。</p>
+          <div class="mini-icons">
+            <img src="assets/icons/icon-0.webp" alt="小鲸鱼" loading="lazy"><img src="assets/icons/icon-1.webp" alt="克鲁小姐" loading="lazy"><img src="assets/icons/icon-2.webp" alt="祢墨" loading="lazy"><img src="assets/icons/icon-3.webp" alt="熙雨" loading="lazy"><img src="assets/icons/icon-4.webp" alt="基米喵" loading="lazy">
+            <a href="characters.html">查看全部 →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="custom-block" id="where" style="display:block;padding-bottom:8px">
+    <div class="sec-kicker">05 / 在哪里改</div>
+    <h2>入口只有两处，<br>但每一处都<span class="blue">值得点开。</span></h2>
+    <div class="pair-two">
+      <div class="theme-card">
+        <h3>设置 → 外观与个性化</h3>
+        <p>主题与强调色、字体、桌面图标；首页问候的模型标识开关；以及进入「调整聊天页面界面样式」的入口。改完立即生效。</p>
+      </div>
+      <div class="icon-card">
+        <h3>调整聊天页面界面样式</h3>
+        <p>上半页是接近真实首页的整页模拟，下半页是滑杆与开关：背景蒙版、背景模糊、输入框磨砂、侧边栏磨砂，边调边看。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="foot-links">
+      <a href="index.html">官网首页</a>
+      <a href="characters.html">角色图鉴</a>
+      <a href="index.html#download">下载 0.8.5</a>
+      <a href="https://github.com/syskuku/deepseek-3rd" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <p class="legal">DeepSeek(3rd) 为社区第三方移植作品，与 DeepSeek 官方无关。截图来自 0.8.5 真机，实际选项以应用内为准。</p>
+  </footer>
+</main>
+</body>
+</html>

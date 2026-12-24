@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="zh-CN" data-appearance="light" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>角色图鉴 — DeepSeek(3rd)</title>
+  <meta name="description" content="DeepSeek(3rd) 的 11 款可选角色桌面图标：小鲸鱼、克鲁小姐、祢墨、熙雨、基米喵、格洛克、龙姐、菜包、莉莉、瑶瑶绫仙与原版图标。点击查看大图和介绍。">
+  <link rel="icon" type="image/webp" href="assets/icons/icon-0.webp">
+  <link rel="stylesheet" href="assets/site.css">
+  <style>
+    .sub-shell { max-width: 1120px; margin: 0 auto; padding: 0 24px 72px; }
+    .back-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 26px; color: var(--ink3); font-size: 12px; font-weight: 600; }
+    .back-link:hover { color: var(--accent-deep); }
+    .sub-hero { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 36px; align-items: end; padding: 30px 0 8px; }
+    .sub-hero h1 { margin: 16px 0 14px; font-size: clamp(42px, 5.4vw, 72px); line-height: 1.1; letter-spacing: -.045em; font-weight: 900; }
+    .sub-hero h1 .blue { color: var(--accent); }
+    .sub-hero p { max-width: 580px; color: var(--ink2); font-size: 15px; line-height: 1.8; }
+    .sub-lede { font-size: 13px; line-height: 1.8; color: var(--ink2); padding-bottom: 5px; }
+    .sub-lede b { color: var(--ink); }
+    .character-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 30px; }
+    .character-tile { position: relative; display: flex; flex-direction: column; gap: 10px; width: 100%; padding: 16px 16px 15px; text-align: left; border: 0; border-radius: 22px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; transition: transform .24s var(--ease), box-shadow .24s var(--ease); }
+    .character-tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-float); }
+    .character-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .char-portrait { display: grid; place-items: center; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 17px; background: radial-gradient(circle at 50% 32%, #fff, var(--blue-soft) 76%); }
+    .char-portrait img { width: 84%; height: 84%; object-fit: contain; }
+    .char-tile-name { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 18px; line-height: 1.25; font-weight: 800; }
+    .char-tile-desc { font-size: 12px; line-height: 1.65; color: var(--ink2); min-height: 40px; }
+    .char-tile-more { margin-top: auto; padding-top: 2px; font-size: 11px; font-weight: 700; color: var(--accent-deep); }
+    .char-tile-current { display: inline-flex; align-items: center; padding: 3px 7px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 9px; font-weight: 700; line-height: 1.25; }
+    .char-help { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+    .help-card { background: var(--surface); border-radius: 20px; padding: 20px 22px; }
+    .help-card h2 { margin: 0 0 5px; font-size: 17px; font-weight: 800; }
+    .help-card p { font-size: 12.5px; line-height: 1.75; color: var(--ink2); }
+    .help-card a { color: var(--accent-deep); font-weight: 700; }
+
+    .char-modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 22px; background: rgba(14, 23, 42, .52); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+    .char-modal[hidden] { display: none; }
+    .char-modal-card { position: relative; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 28px; align-items: center; width: min(860px, 100%); max-height: calc(100vh - 44px); overflow: auto; padding: 24px; border-radius: 28px; background: var(--surface); box-shadow: 0 30px 90px rgba(0, 10, 35, .42); animation: modalIn .28s var(--ease) both; }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(.97); } to { opacity: 1; transform: none; } }
+    .char-modal-close { position: absolute; top: 12px; right: 14px; z-index: 2; width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink2); font-size: 22px; line-height: 1; cursor: pointer; }
+    .char-modal-close:hover { background: var(--blue-soft); color: var(--accent-deep); }
+    .char-modal-art { display: grid; place-items: center; border-radius: 22px; background: radial-gradient(circle at 50% 32%, #fff, var(--blue-soft) 76%); aspect-ratio: 1 / 1; overflow: hidden; }
+    .char-modal-art img { width: 88%; height: 88%; object-fit: contain; }
+    .char-modal-copy { padding: 4px 6px 0 0; }
+    .char-modal-kicker { display: flex; align-items: center; gap: 8px; font-family: var(--font-num); font-size: 11px; font-weight: 800; letter-spacing: .11em; color: var(--accent-deep); }
+    .char-modal-copy h2 { margin: 9px 0 10px; font-size: clamp(30px, 4vw, 44px); line-height: 1.15; letter-spacing: -.035em; font-weight: 900; }
+    .char-modal-desc { font-size: 14.5px; line-height: 1.85; color: var(--ink2); }
+    .char-modal-meta { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.7; color: var(--ink3); }
+    .char-modal-nav { display: flex; align-items: center; gap: 10px; margin-top: 18px; }
+    .char-modal-nav button { border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--ink); font: inherit; font-size: 12px; font-weight: 700; padding: 8px 13px; cursor: pointer; }
+    .char-modal-nav button:hover { border-color: var(--accent); color: var(--accent-deep); }
+    .char-modal-count { margin-left: auto; font-family: var(--font-num); font-size: 11px; font-weight: 700; color: var(--ink3); letter-spacing: .04em; }
+    body.modal-open { overflow: hidden; }
+
+    @media (max-width: 960px) {
+      .character-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .sub-hero { grid-template-columns: minmax(0, 1fr) 280px; }
+    }
+    @media (max-width: 760px) {
+      .sub-shell { padding: 0 18px 56px; }
+      .sub-hero { grid-template-columns: 1fr; gap: 8px; }
+      .sub-lede { max-width: 480px; }
+      .sub-hero h1 { font-size: 46px; }
+      .character-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .character-tile { padding: 12px 12px 13px; border-radius: 18px; gap: 8px; }
+      .char-tile-name { font-size: 16px; }
+      .char-tile-desc { min-height: 36px; }
+      .char-help { grid-template-columns: 1fr; }
+      .char-modal { padding: 14px; }
+      .char-modal-card { grid-template-columns: 1fr; gap: 16px; padding: 16px; }
+      .char-modal-art { max-width: 290px; width: 100%; margin: 0 auto; }
+      .char-modal-close { top: 10px; right: 10px; }
+      .char-modal-copy { padding: 0 4px 4px; }
+      .char-modal-copy h2 { font-size: 34px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .character-tile { transition: none; }
+      .char-modal-card { animation: none; }
+    }
+  </style>
+</head>
+<body id="top">
+
+<header class="topbar">
+  <a class="brand" href="index.html" aria-label="返回 DeepSeek(3rd) 首页">
+    <img src="assets/icons/icon-0.webp" alt="DeepSeek(3rd) 当前图标：小鲸鱼">
+    <span>DeepSeek(3rd)</span>
+    <span class="brand-ver">v0.8.5</span>
+  </a>
+  <nav class="topnav" aria-label="页面导航">
+    <a href="index.html">首页</a>
+    <a href="characters.html" class="active">角色图鉴</a>
+    <a href="customize.html">自定义</a>
+    <a href="index.html#download">下载</a>
+    <a href="index.html#faq">问答</a>
+    <a href="https://github.com/syskuku/deepseek-3rd" class="topnav-ext" target="_blank" rel="noopener">GitHub ↗</a>
+  </nav>
+  <span class="topbar-note">角色图鉴 · 11 款</span>
+</header>
+
+<main class="sub-shell">
+  <a class="back-link" href="index.html">← 回到首页</a>
+  <header class="sub-hero">
+    <div>
+      <div class="eyebrow"><span class="live-dot"></span>CHARACTER ICONS · DeepSeek(3rd)</div>
+      <h1>给桌面，<br>挑一位<span class="blue">住进来。</span></h1>
+      <p>11 款桌面图标都出自同一套角色画集：10 位性格各异的角色，加上最初的蓝鲸女仆。点任意一张卡片，查看大图和介绍。</p>
+    </div>
+    <p class="sub-lede">现在使用 <b>小鲸鱼</b>。想换的时候，到「设置 → 外观与个性化 → 桌面图标」里点一下即可，桌面图标稍后自动更新；换完随时可以回来再看。</p>
+  </header>
+
+  <section aria-label="全部角色桌面图标">
+    <div class="character-grid">
+      <button class="character-tile" type="button" data-id="0" aria-label="查看小鲸鱼的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-0-512.webp" alt="小鲸鱼桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">小鲸鱼 <span class="char-tile-current">当前使用</span></span>
+        <span class="char-tile-desc">蓝发小鲸鱼，头顶「3rd.」气泡</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="1" aria-label="查看克鲁小姐的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-1-512.webp" alt="克鲁小姐桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">克鲁小姐</span>
+        <span class="char-tile-desc">橙发花饰，捧着书的少女</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="2" aria-label="查看祢墨的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-2-512.webp" alt="祢墨桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">祢墨</span>
+        <span class="char-tile-desc">白兔耳 + 橙黑发饰，抱小兔</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="3" aria-label="查看熙雨的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-3-512.webp" alt="熙雨桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">熙雨</span>
+        <span class="char-tile-desc">珊瑚粉短发，白贝雷帽配粉结</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="4" aria-label="查看基米喵的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-4-512.webp" alt="基米喵桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">基米喵</span>
+        <span class="char-tile-desc">蓝紫猫耳，举着「基米」小牌</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="5" aria-label="查看格洛克的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-5-512.webp" alt="格洛克桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">格洛克</span>
+        <span class="char-tile-desc">金色双马尾，黑色小礼服</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="6" aria-label="查看龙姐的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-6-512.webp" alt="龙姐桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">龙姐</span>
+        <span class="char-tile-desc">银发小龙角，白裙礼服</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="7" aria-label="查看菜包的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-7-512.webp" alt="菜包桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">菜包</span>
+        <span class="char-tile-desc">棕发红围巾，暖呼呼的日常</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="8" aria-label="查看莉莉的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-8-512.webp" alt="莉莉桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">莉莉</span>
+        <span class="char-tile-desc">奶白猫耳卷发，蓝色蝴蝶结</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="9" aria-label="查看瑶瑶绫仙的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-9-512.webp" alt="瑶瑶绫仙桌面图标" loading="lazy"></span>
+        <span class="char-tile-name">瑶瑶绫仙</span>
+        <span class="char-tile-desc">银发红簪，小铃铛点缀</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+      <button class="character-tile" type="button" data-id="old" aria-label="查看原版图标的大图和介绍">
+        <span class="char-portrait"><img src="assets/icons/icon-old-512.webp" alt="原版图标" loading="lazy"></span>
+        <span class="char-tile-name">原版图标</span>
+        <span class="char-tile-desc">最初的蓝鲸女仆 + 「3rd.」标识</span>
+        <span class="char-tile-more">查看大图 →</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="char-help">
+    <div class="help-card">
+      <h2>怎么换到桌面？</h2>
+      <p>打开「设置 → 外观与个性化 → 桌面图标」，点选任意一款即可。换完后桌面入口会稍后更新；原版图标排在最后。</p>
+    </div>
+    <div class="help-card">
+      <h2>有自绘图标想投稿？</h2>
+      <p>欢迎在设置页「问题反馈」联系我，或通过我的个人主页上的任意联系方式投稿；入选作品会写入贡献名单，之后会单开一页展示。也欢迎到 <a href="customize.html">自定义专题</a> 看看还能调些什么。</p>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="foot-links">
+      <a href="index.html">官网首页</a>
+      <a href="customize.html">自定义专题</a>
+      <a href="https://github.com/syskuku/deepseek-3rd" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/syskuku/deepseek-3rd/releases/tag/v0.8.5" target="_blank" rel="noopener">v0.8.5 更新说明</a>
+    </div>
+    <p class="legal">DeepSeek(3rd) 为社区第三方移植作品，与 DeepSeek 官方无关。角色图标与界面仍以应用内实际显示为准。</p>
+  </footer>
+</main>
+
+<div class="char-modal" id="charModal" hidden role="dialog" aria-modal="true" aria-labelledby="charModalName">
+  <div class="char-modal-card">
+    <button class="char-modal-close" type="button" id="charModalClose" aria-label="关闭角色介绍">×</button>
+    <div class="char-modal-art"><img id="charModalImg" src="" alt=""></div>
+    <div class="char-modal-copy">
+      <div class="char-modal-kicker"><span class="live-dot"></span>CHARACTER ICON <span id="charModalNo"></span></div>
+      <h2 id="charModalName"></h2>
+      <p class="char-modal-desc" id="charModalDesc"></p>
+      <p class="char-modal-meta" id="charModalMeta"></p>
+      <div class="char-modal-nav">
+        <button type="button" id="charModalPrev" aria-label="上一个角色">← 上一个</button>
+        <button type="button" id="charModalNext" aria-label="下一个角色">下一个 →</button>
+        <span class="char-modal-count" id="charModalCount"></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var chars = [
+      { id: '0', name: '小鲸鱼', desc: '蓝发小鲸鱼，头顶「3rd.」气泡。蓝色长发、白色女仆头饰与「3rd.」气泡是她的标志，也是 DeepSeek(3rd) 的招牌角色。', note: '当前使用的桌面图标。' },
+      { id: '1', name: '克鲁小姐', desc: '橙红色长发配花饰与黑蝴蝶结，手里捧着一本小书，像一位午后安静读书的大小姐。', note: '在一排蓝色里，是暖色系的门面。' },
+      { id: '2', name: '祢墨', desc: '银白发、长兔耳与橙黑发饰，怀里抱着小兔玩偶；算是一位很有精神的看板角色。', note: '上一版官网的临时招牌角色。' },
+      { id: '3', name: '熙雨', desc: '珊瑚粉短发，戴白色贝雷帽与粉色小蝴蝶结，一身浅色学院风；软糯的粉色短发很显眼。', note: '喜欢温柔色调可以选她。' },
+      { id: '4', name: '基米喵', desc: '蓝紫头发加猫耳与星星发饰，举着写有「基米」的小牌子，像在向你打招呼。', note: '基米喵的猫耳和牌子是标志。' },
+      { id: '5', name: '格洛克', desc: '金色双马尾，黑色小礼服与泡泡袖，甜美里带一点酷酷的味道。', note: '金色系代表。' },
+      { id: '6', name: '龙姐', desc: '银白长发、小龙角与白色裙装，自带一点清冷又软乎乎的龙族气质。', note: '银发 + 龙角。' },
+      { id: '7', name: '菜包', desc: '棕色短发配红围巾，笑起来暖洋洋的，像冬天里刚出炉的一只小菜包。', note: '暖冬系角色。' },
+      { id: '8', name: '莉莉', desc: '奶白猫耳与卷卷的金发，系着蓝色小蝴蝶结，像一只刚睡醒的小猫。', note: '奶白色系。' },
+      { id: '9', name: '瑶瑶绫仙', desc: '银白长发配红色花簪与深色衣襟，小铃铛点缀，带一点古风仙子气。', note: '名单里最后一位角色。' },
+      { id: 'old', name: '原版图标', desc: '最初那枚蓝鲸女仆＋「3rd.」标识，保留了 DeepSeek(3rd) 最早的桌面样子。', note: '原版图标放在图标列表最后。' }
+    ];
+    var modal = document.getElementById('charModal');
+    var img = document.getElementById('charModalImg');
+    var nameEl = document.getElementById('charModalName');
+    var descEl = document.getElementById('charModalDesc');
+    var metaEl = document.getElementById('charModalMeta');
+    var noEl = document.getElementById('charModalNo');
+    var countEl = document.getElementById('charModalCount');
+    var closeBtn = document.getElementById('charModalClose');
+    var current = 0;
+    var lastFocus = null;
+
+    function show(index) {
+      current = (index + chars.length) % chars.length;
+      var c = chars[current];
+      img.src = 'assets/icons/icon-' + c.id + '-512.webp';
+      img.alt = c.name + '的大图';
+      nameEl.textContent = c.name;
+      descEl.textContent = c.desc;
+      metaEl.textContent = c.note + ' 可在「设置 → 外观与个性化 → 桌面图标」选用。';
+      noEl.textContent = String(current + 1).padStart(2, '0') + ' / ' + String(chars.length).padStart(2, '0');
+      countEl.textContent = String(current + 1) + ' / ' + chars.length;
+      if (modal.hidden) {
+        lastFocus = document.activeElement;
+        modal.hidden = false;
+        document.body.classList.add('modal-open');
+        closeBtn.focus();
+      }
+    }
+    function hide() {
+      if (modal.hidden) return;
+      modal.hidden = true;
+      document.body.classList.remove('modal-open');
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+      if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    }
+    function fromId(id) {
+      return chars.findIndex(function (c) { return c.id === id; });
+    }
+
+    Array.prototype.slice.call(document.querySelectorAll('.character-tile')).forEach(function (tile) {
+      tile.addEventListener('click', function () { show(fromId(tile.getAttribute('data-id'))); });
+    });
+    closeBtn.addEventListener('click', hide);
+    document.getElementById('charModalPrev').addEventListener('click', function () { show(current - 1); });
+    document.getElementById('charModalNext').addEventListener('click', function () { show(current + 1); });
+    modal.addEventListener('click', function (e) { if (e.target === modal) hide(); });
+    document.addEventListener('keydown', function (e) {
+      if (modal.hidden) return;
+      if (e.key === 'Escape') { hide(); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { show(current - 1); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { show(current + 1); e.preventDefault(); }
+    });
+    var m = location.hash.match(/^#char=(.+)$/);
+    if (m) { var i = fromId(decodeURIComponent(m[1])); if (i >= 0) show(i); }
+  })();
+</script>
+</body>
+</html>
