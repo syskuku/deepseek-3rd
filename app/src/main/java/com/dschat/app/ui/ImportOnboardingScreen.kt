@@ -12,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,7 @@ import top.yukonga.miuix.kmp.basic.TextButton
 fun ImportOnboardingScreen(
     onImport: suspend (String) -> Int,
     onDone: () -> Unit,
+    actionHandle: OnboardingActionHandle? = null,
 ) {
     val ds = LocalDsColors.current
     val primaryButtonColors = ButtonDefaults.buttonColorsPrimary()
@@ -50,11 +52,34 @@ fun ImportOnboardingScreen(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
 
-    Surface(modifier = Modifier.fillMaxSize(), color = ds.bgBase) {
+    fun launchImport() {
+        if (busy || link.isBlank()) return
+        scope.launch {
+            busy = true
+            error = null
+            try {
+                onImport(link.trim())
+                onDone()
+            } catch (e: Exception) {
+                error = e.message ?: "导入失败，请检查链接"
+            } finally {
+                busy = false
+            }
+        }
+    }
+    actionHandle?.let { handle ->
+        SideEffect {
+            handle.update(
+                label = if (busy) "正在导入…" else "导入历史对话",
+                enabled = !busy && link.isNotBlank(),
+            ) { launchImport() }
+        }
+    }
+
+    Surface(modifier = Modifier.fillMaxWidth(), color = ds.bgBase) {
         Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
             Text("从 DeepSeek 导入历史对话", fontSize = 22.sp, fontWeight = FontWeight.Normal, color = ds.labelPrimary)
             Spacer(Modifier.height(12.dp))
@@ -64,12 +89,15 @@ fun ImportOnboardingScreen(
             )
             Spacer(Modifier.height(20.dp))
             Surface(color = ds.tag, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("如何获取导出链接", fontSize = 13.sp, fontWeight = FontWeight.Normal, color = ds.labelPrimary)
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text("如何获取导出链接", fontSize = 13.sp, fontWeight = FontWeight.Normal, color = ds.labelPrimary, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(6.dp))
                     Text(
                         "打开官方 App → 设置 → 数据管理 → 导出所有历史对话 → 复制下载链接，粘贴到下方即可。",
-                        fontSize = 13.sp, lineHeight = 20.sp, color = ds.labelSecondary,
+                        fontSize = 13.sp, lineHeight = 20.sp, color = ds.labelSecondary, textAlign = TextAlign.Center,
                     )
                 }
             }
@@ -88,42 +116,31 @@ fun ImportOnboardingScreen(
                 Text(error!!, fontSize = 12.sp, color = ds.error)
             }
             Spacer(Modifier.height(16.dp))
-            Button(
-                onClick = {
-                    scope.launch {
-                        busy = true
-                        error = null
-                        try {
-                            val count = onImport(link.trim())
-                            onDone()
-                        } catch (e: Exception) {
-                            error = e.message ?: "导入失败，请检查链接"
-                        } finally {
-                            busy = false
-                        }
+            if (actionHandle == null) {
+                Button(
+                    onClick = { launchImport() },
+                    enabled = !busy && link.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    cornerRadius = 12.dp,
+                    colors = primaryButtonColors,
+                ) {
+                    if (busy) {
+                        CircularProgressIndicator(
+                            colors = ProgressIndicatorDefaults.progressIndicatorColors(
+                                foregroundColor = primaryButtonColors.contentColor,
+                                backgroundColor = primaryButtonColors.disabledColor,
+                            ),
+                            strokeWidth = 2.dp,
+                            size = 20.dp,
+                        )
+                        Spacer(Modifier.height(0.dp))
+                        Text("  正在导入...")
+                    } else {
+                        Text("导入历史对话")
                     }
-                },
-                enabled = !busy && link.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                cornerRadius = 12.dp,
-                colors = primaryButtonColors,
-            ) {
-                if (busy) {
-                    CircularProgressIndicator(
-                        colors = ProgressIndicatorDefaults.progressIndicatorColors(
-                            foregroundColor = primaryButtonColors.contentColor,
-                            backgroundColor = primaryButtonColors.disabledColor,
-                        ),
-                        strokeWidth = 2.dp,
-                        size = 20.dp,
-                    )
-                    Spacer(Modifier.height(0.dp))
-                    Text("  正在导入...")
-                } else {
-                    Text("导入历史对话")
                 }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
             TextButton(
                 text = "跳过，稍后在设置中导入",
                 onClick = onDone,
@@ -142,14 +159,13 @@ fun ImportOnboardingScreen(
 
 /** 开屏第三屏：引导用户遇到问题去设置→问题反馈，用邮箱发送日志。 */
 @Composable
-fun FeedbackTipScreen(onDone: () -> Unit) {
+fun FeedbackTipScreen(onDone: () -> Unit, showAction: Boolean = true) {
     val ds = LocalDsColors.current
     val uriHandler = LocalUriHandler.current
-    Surface(modifier = Modifier.fillMaxSize(), color = ds.bgBase) {
+    Surface(modifier = Modifier.fillMaxWidth(), color = ds.bgBase) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
         ) {
             Text("遇到问题？一键反馈", fontSize = 22.sp, fontWeight = FontWeight.Normal, color = ds.labelPrimary)
             Spacer(Modifier.height(12.dp))
@@ -163,12 +179,14 @@ fun FeedbackTipScreen(onDone: () -> Unit) {
                 Text("作者网站：www.imikufans.com", fontSize = 14.sp, color = ds.brandText)
             }
             Spacer(Modifier.height(28.dp))
-            Button(
-                onClick = onDone,
-                modifier = Modifier.fillMaxWidth().height(50.dp),
-                cornerRadius = 12.dp,
-                colors = ButtonDefaults.buttonColorsPrimary(),
-            ) { Text("开始使用") }
+            if (showAction) {
+                Button(
+                    onClick = onDone,
+                    modifier = Modifier.fillMaxWidth().height(50.dp),
+                    cornerRadius = 12.dp,
+                    colors = ButtonDefaults.buttonColorsPrimary(),
+                ) { Text("开始使用") }
+            }
         }
     }
 }

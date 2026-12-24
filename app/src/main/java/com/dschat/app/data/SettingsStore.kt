@@ -205,6 +205,16 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_FEEDBACK_V06_DONE, false)
         set(value) = prefs.edit().putBoolean(KEY_FEEDBACK_V06_DONE, value).apply()
 
+    /** 首次启动的 API Key 步骤是否完成；与 hasKey 解耦，升级回放时可用已有 Key 预填。 */
+    var apiIntroDone: Boolean
+        get() = prefs.getBoolean(KEY_API_INTRO_DONE, false)
+        set(value) = prefs.edit().putBoolean(KEY_API_INTRO_DONE, value).apply()
+
+    /** 最近一次已经完整播放过首次启动动画的 versionCode；升级后据此回放一次新版引导。 */
+    var onboardingVersion: Int
+        get() = prefs.getInt(KEY_ONBOARDING_VERSION, 0)
+        set(value) = prefs.edit().putInt(KEY_ONBOARDING_VERSION, value).apply()
+
     companion object {
         private const val KEY_API = "api_key"
         private const val KEY_THINKING = "thinking"
@@ -233,6 +243,8 @@ class SettingsStore(context: Context) {
         private const val KEY_PROVIDER_INTRO_DONE = "provider_intro_done"
         private const val KEY_FEATURE_TOUR_DONE = "feature_tour_done"
         private const val KEY_FEEDBACK_V06_DONE = "feedback_v06_done"
+        private const val KEY_API_INTRO_DONE = "api_intro_done"
+        private const val KEY_ONBOARDING_VERSION = "onboarding_version"
         private const val KEY_AUTO_READ = "auto_read"
         private const val KEY_TTS_VOICE = "tts_voice"
         private const val KEY_ONBOARDING = "onboarding_done"

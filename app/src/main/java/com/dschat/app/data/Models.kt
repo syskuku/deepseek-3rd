@@ -175,6 +175,27 @@ data class Session(
     }
 
     /**
+     * 进程被系统杀掉/崩溃后，正在流式的助手节点可能以 streaming/pending 落盘，
+     * 但新进程里并没有对应请求，界面会永远停在三个点且没有重试入口。
+     * 重新打开会话时：有部分正文的标成 stopped（可继续生成），空占位标成可重试的 error。
+     */
+    fun recoveringInterruptedStream(): Session {
+        var changed = false
+        val recovered = messages.map { m ->
+            if (m.role != "assistant" || (m.status != "streaming" && m.status != "pending")) m
+            else {
+                changed = true
+                if (m.replyText.isNotBlank()) {
+                    m.copy(status = "stopped", errorText = null, errorRetryable = false)
+                } else {
+                    m.copy(status = "error", errorText = "回复被中断，请重试", errorRetryable = true)
+                }
+            }
+        }
+        return if (changed) copy(messages = recovered) else this
+    }
+
+    /**
      * 追加一轮「提问 + 回复」并正确链接分支（官方 appendBranch 语义）：
      * 提问挂在当前路径末尾节点下，回复挂在提问下且被提问选中。
      * 缺少任何一条链接都会导致回复不可见或后续提问错误分叉。

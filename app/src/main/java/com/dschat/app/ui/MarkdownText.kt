@@ -14,6 +14,7 @@ import io.noties.markwon.Markwon
 import io.noties.markwon.ext.latex.JLatexMathPlugin
 import io.noties.markwon.ext.strikethrough.StrikethroughPlugin
 import io.noties.markwon.ext.tables.TablePlugin
+import io.noties.markwon.ext.tasklist.TaskListPlugin
 import io.noties.markwon.inlineparser.MarkwonInlineParserPlugin
 import io.noties.markwon.linkify.LinkifyPlugin
 
@@ -61,7 +62,8 @@ fun MarkdownText(
 }
 
 /** 公式适配委托给纯逻辑 MathNormalizer（定界符转换 + 颜色命令映射），便于单元测试。 */
-private fun normalizeMath(md: String): String = MathNormalizer.normalize(md)
+// 围栏/行内代码里的 $、\frac、\bgcolor 保持原文，只规范化正文公式。
+private fun normalizeMath(md: String): String = MathNormalizer.normalizePreservingCode(md)
 
 /** 行内公式默认 ALIGN_BOTTOM 显得偏下，反射改为 ALIGN_BASELINE 与文字基线对齐。 */
 private fun alignMathBaseline(text: CharSequence) {
@@ -88,6 +90,7 @@ private fun markwon(context: Context, textSizeSp: Float): Markwon {
         cached = Markwon.builder(app)
             .usePlugin(StrikethroughPlugin.create())
             .usePlugin(TablePlugin.create(app))
+            .usePlugin(TaskListPlugin.create(app))
             .usePlugin(LinkifyPlugin.create())
             .usePlugin(MarkwonInlineParserPlugin.create())
             // 图片：<img> 用 Coil 加载（缺少该插件时 Markwon 只渲染占位符 → 正文图片读不出）

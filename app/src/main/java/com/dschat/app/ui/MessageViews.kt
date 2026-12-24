@@ -300,7 +300,13 @@ fun ThinkingSection(block: ReplyBlock.Thinking, streaming: Boolean) {
                         .background(ds.labelDimmed),
                 )
                 Box(Modifier.padding(start = 15.dp, top = 5.dp, bottom = 5.dp)) {
-                    MarkdownText(block.thinking, ds.labelSecondary.toArgb(), ds.brandText.toArgb(), textSizeSp = 14f)
+                    NativeMarkdown(
+                        markdown = block.thinking,
+                        textColor = ds.labelSecondary.toArgb(),
+                        linkColor = ds.brandText.toArgb(),
+                        textSizeSp = 14f,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }
@@ -371,28 +377,22 @@ fun SearchSection(block: ReplyBlock.Search) {
     }
 }
 
-private val MERMAID_FENCE = Regex("(?m)^\\s*```\\s*mermaid")
-
 /**
- * 助手正文渲染：
- * - 普通 Markdown 走原生 Markwon（高度同步测量，滚动不跳、无 WebView 白闪）；
- * - 只有含 ```mermaid 的消息才用 WebView（图表必须网页渲染）。
- * 之前每条回复都建 WebView，异步回传高度会让列表在滚动/流式时不断跳动。
+ * 助手正文走 NativeMarkdown（完全不使用 WebView）：
+ * - 普通 Markdown 与 LaTeX 由原生 Markwon + JLatexMath 渲染；
+ * - 围栏代码块抽成 Compose 原生卡片，带复制按钮；
+ * - 代码原文先与公式规范化隔离，避免 `$`、反斜杠等被改写。
  */
 @Composable
 private fun AssistantBody(markdown: String) {
     val ds = LocalDsColors.current
-    if (MERMAID_FENCE.containsMatchIn(markdown)) {
-        RichMarkdown(markdown = markdown, modifier = Modifier.padding(bottom = 6.dp))
-    } else {
-        MarkdownText(
-            markdown = markdown,
-            textColor = ds.labelPrimary.toArgb(),
-            linkColor = ds.brandText.toArgb(),
-            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-            textSizeSp = 15f,
-        )
-    }
+    NativeMarkdown(
+        markdown = markdown,
+        textColor = ds.labelPrimary.toArgb(),
+        linkColor = ds.brandText.toArgb(),
+        textSizeSp = 15f,
+        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+    )
 }
 
 /** 助手消息：版本切换 + 思考/搜索 + 富文本正文 + 错误 + 操作行 */

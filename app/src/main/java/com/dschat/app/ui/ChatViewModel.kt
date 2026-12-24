@@ -264,6 +264,23 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     ): List<ModelOption> {
         val ds = deepseekKey.trim()
         if (ds.isBlank()) throw ApiError(ApiErrorKind.HTTP, "DeepSeek API Key 不能为空", 401)
+        // 仅调试构建：让用户能亲自粘贴调试旁路串走通首次引导。
+        // 不触发任何网络校验、不保存到正式包可用的代码路径之外；发行版 BuildConfig.DEBUG=false。
+        if (BuildConfig.DEBUG && target == AiProvider.DEEPSEEK && ds == "sk-debug-bypass") {
+            settings.apiKey = ds
+            _hasApiKey.value = true
+            settings.providerId = target.id
+            _provider.value = target
+            val demoModel = target.defaultModel
+            settings.setModelFor(target, demoModel)
+            _model.value = demoModel
+            val demoModels = listOf(ModelOption(demoModel, demoModel))
+            _models.value = demoModels
+            _modelsError.value = null
+            applyThinkingLevel(target)
+            AppLog.log("provider", "DEBUG bypass verified provider=deepseek")
+            return demoModels
+        }
         val cleanedBase = ProviderClient.cleanBaseUrl(target, customBaseUrl)
         if (target.isCustom && cleanedBase.isBlank()) {
             throw ApiError(ApiErrorKind.PROTOCOL, "请填写自定义 API 地址（例如 https://api.openai.com/v1）")
@@ -580,7 +597,15 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
 
     fun openSession(id: String) {
         viewModelScope.launch {
-            val session = store.load(id)?.normalized()?.repaired()
+            val loaded = store.load(id)?.normalized()?.repaired()
+            var session = loaded
+            if (loaded != null && _streamingSessionId.value != id) {
+                val healed = loaded.recoveringInterruptedStream()
+                if (healed != loaded) {
+                    session = healed
+                    store.save(healed)
+                }
+            }
             if (session == null) {
                 com.dschat.app.util.AppLog.log("session", "open FAIL id=$id")
                 toast("对话加载失败，请重试")

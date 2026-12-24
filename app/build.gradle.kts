@@ -15,8 +15,8 @@ android {
         manifestPlaceholders["appLabel"] = if (appIdSuffix.isEmpty()) "DeepSeek(3rd)" else "DeepSeek(3rd)测试"
         minSdk = 26
         targetSdk = 35
-        versionCode = 26
-        versionName = "0.8.5"
+    versionCode = 28
+    versionName = "0.8.8"
         androidResources.localeFilters += listOf("zh", "en")
     }
 
@@ -80,7 +80,8 @@ dependencies {
     // Markdown 渲染（助手回复）
     implementation("io.noties.markwon:core:4.6.2")
     implementation("io.noties.markwon:ext-strikethrough:4.6.2")
-    implementation("io.noties.markwon:ext-tables:4.6.2")
+implementation("io.noties.markwon:ext-tables:4.6.2")
+implementation("io.noties.markwon:ext-tasklist:4.6.2")
     implementation("io.noties.markwon:linkify:4.6.2")
     // KaTeX 风格公式（离线渲染）
     implementation("io.noties.markwon:ext-latex:4.6.2")

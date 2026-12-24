@@ -28,9 +28,12 @@ object AppIconManager {
     )
 
     private val aliasIds = listOf("0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "old")
+    private const val MANIFEST_PACKAGE = "com.dschat.app"
 
     private fun aliasComponent(context: Context, id: String): ComponentName =
-        ComponentName(context.packageName, context.packageName + ".Icon" + if (id == "old") "Old" else id)
+        // Activity-alias 的类名由 manifest 的 namespace 决定，不随 applicationId 的调试后缀变化；
+        // 用 context.packageName 拼类名会导致 .test 测试包切换图标时找不到 alias。
+        ComponentName(context.packageName, MANIFEST_PACKAGE + ".Icon" + if (id == "old") "Old" else id)
 
     fun apply(context: Context, choice: String): Boolean {
         val target = options.firstOrNull { it.id == choice }?.id ?: "0"

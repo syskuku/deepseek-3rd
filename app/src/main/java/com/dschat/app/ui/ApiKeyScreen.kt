@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -85,6 +86,7 @@ fun ApiKeyScreen(
     title: String = "配置模型服务",
     onVerified: suspend (deepseekKey: String, provider: AiProvider, providerKey: String, customBaseUrl: String) -> Unit,
     onCancel: (() -> Unit)? = null,
+    actionHandle: OnboardingActionHandle? = null,
 ) {
     val ds = LocalDsColors.current
     val scope = rememberCoroutineScope()
@@ -150,8 +152,21 @@ fun ApiKeyScreen(
         }
     }
 
+    actionHandle?.let { handle ->
+        SideEffect {
+            handle.update(
+                label = if (verifying) "正在验证并获取模型…"
+                    else if (provider == AiProvider.DEEPSEEK) "保存并开始使用"
+                    else "验证并保存两个 Key",
+                enabled = !verifying && deepseekKey.isNotBlank(),
+            ) { submit() }
+        }
+    }
+
+    val hosted = actionHandle != null
     Box(
-        modifier = Modifier.fillMaxSize()
+        modifier = Modifier
+            .then(if (hosted) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
             .pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent() } } }
             .graphicsLayer {
             val p = backPreview.coerceIn(0f, 1f)
@@ -169,10 +184,10 @@ fun ApiKeyScreen(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .then(if (hosted) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
                 // 从设置页进入时没有被外层 Scaffold 的 padding 包住，必须自己避让状态栏；
                 // 首次启动（onCancel == null）已由 MainActivity 的外层 padding 处理，避免双倍。
-                .then(if (onCancel != null) Modifier.statusBarsPadding() else Modifier)
+                .then(if (onCancel != null && !hosted) Modifier.statusBarsPadding() else Modifier)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp),
             // 首次启动（无返回入口）时把标题、说明居中，避免整页重心偏左。
@@ -274,18 +289,20 @@ fun ApiKeyScreen(
                 Text(msg, color = ds.error, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.fillMaxWidth())
             }
             Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = { submit() },
-                enabled = !verifying && deepseekKey.isNotBlank(),
-                modifier = Modifier.fillMaxWidth().height(52.dp),
-                colors = ButtonDefaults.buttonColors(
-                    color = MiuixTheme.colorScheme.primary,
-                    disabledColor = MiuixTheme.colorScheme.disabledPrimaryButton,
-                    contentColor = MiuixTheme.colorScheme.onPrimary,
-                    disabledContentColor = MiuixTheme.colorScheme.disabledOnPrimaryButton,
-                ),
-            ) {
-                Text(if (verifying) "正在验证并获取模型…" else if (provider == AiProvider.DEEPSEEK) "保存并开始使用" else "验证并保存两个 Key")
+            if (actionHandle == null) {
+                Button(
+                    onClick = { submit() },
+                    enabled = !verifying && deepseekKey.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        color = MiuixTheme.colorScheme.primary,
+                        disabledColor = MiuixTheme.colorScheme.disabledPrimaryButton,
+                        contentColor = MiuixTheme.colorScheme.onPrimary,
+                        disabledContentColor = MiuixTheme.colorScheme.disabledOnPrimaryButton,
+                    ),
+                ) {
+                    Text(if (verifying) "正在验证并获取模型…" else if (provider == AiProvider.DEEPSEEK) "保存并开始使用" else "验证并保存两个 Key")
+                }
             }
             if (onCancel != null) {
                 TextButton(onClick = onCancel) { Text("取消") }
@@ -350,7 +367,13 @@ private fun KeywordField(
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
         trailingIcon = {
-            GlassIconButton(onClick = onToggleVisible, size = 40.dp) {
+            // 密码可见性图标贴在输入框内部，只保留纯图标触控区，不加玻璃底。
+            IconButton(
+                onClick = onToggleVisible,
+                modifier = Modifier.size(40.dp),
+                minWidth = 40.dp,
+                minHeight = 40.dp,
+            ) {
                 Symbol(
                     if (visible) MiuixIcons.Symbol.Hide else MiuixIcons.Symbol.Show,
                     contentDescription = if (visible) "隐藏" else "显示",

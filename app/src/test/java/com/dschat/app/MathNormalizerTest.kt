@@ -121,4 +121,41 @@ class MathNormalizerTest {
         val out = MathNormalizer.normalizeForKatex("\\(E=mc^2\\)")
         assertEquals("\$E=mc^2\$", out)
     }
+
+    @Test
+    fun katexPreservesFencedCodeAndInlineCode() {
+        val src = "公式 \\(\\bgcolor{yellow}{x}\\) 正常渲染。\n\n```kotlin\nval dollars = \"\$5 or \$6\"\nval cmd = \"\\\\bgcolor{yellow}{x}\"\n```\n\n行内 `\\frac{a}{b} 与 \$x\$` 保持代码。"
+        val out = MathNormalizer.normalizeForKatexPreservingCode(src)
+        assertTrue("outside math normalized", out.contains("\\colorbox{#FFFF00}{x}"))
+        assertTrue("fenced dollars untouched", out.contains("val dollars = \"\$5 or \$6\""))
+        assertTrue("fenced command untouched", out.contains("val cmd = \"\\\\bgcolor{yellow}{x}\""))
+        assertTrue("inline code untouched", out.contains("`\\frac{a}{b} 与 \$x\$`"))
+    }
+
+    @Test
+    fun nativeMathPreservesInlineCode() {
+        val out = MathNormalizer.normalizePreservingCode("值 \$x^2\$ 与 `\$y\$` 和 \\(\\textcolor{red}{z}\\)")
+        assertTrue(out.contains("\$\$x^2\$\$"))
+        assertTrue(out.contains("`\$y\$`"))
+        assertTrue(out.contains("\\fgcolor{FF0000}{z}"))
+    }
+
+    @Test
+    fun multilineDisplayBlockIsNotFragmentedByBareLineWrapper() {
+        val src = "\$\$\n\\textcolor[RGB]{255,0,0}{\\blacksquare}\\quad\nC_1 = \\left(\\color{red}{255},\\; \\color{green}{0}\\right)\n\\;\\Longrightarrow\\; \\text{Hex} = \\texttt{\\#FF0000}\n\$\$"
+        val expected = "\$\$\n\\fgcolor{FF0000}{\\rule{0.78em}{0.78em}}\\quad\nC_1 = \\left(\\fgcolor{FF0000}{255},\\; \\fgcolor{008000}{0}\\right)\n\\;\\Longrightarrow\\; \\text{Hex} = \\mathtt{\\#FF0000}\n\$\$"
+        assertEquals(expected, MathNormalizer.normalize(src))
+        assertEquals(expected, MathNormalizer.normalizePreservingCode(src))
+    }
+
+    @Test
+    fun multilineMatrixBlockStaysOneFormula() {
+        val src = "\$\$\n\\text{Blend} = 0.5\\begin{pmatrix}255\\\\0\\\\0\\end{pmatrix}\n+ 0.5\\begin{pmatrix}0\\\\0\\\\255\\end{pmatrix}\n\\approx \\textcolor[RGB]{128,0,128}{\\texttt{\\#800080}}\n\$\$"
+        val out = MathNormalizer.normalize(src)
+        assertEquals("exactly one $$...$$ block", 3, out.split("\$\$").size)
+        assertTrue(out.startsWith("\$\$\n\\text{Blend}"))
+        assertTrue("actual=$out", out.contains("\\approx \\fgcolor{800080}{\\mathtt{\\#800080}}"))
+        assertTrue("matrix env rewritten", out.contains("\\left(\\begin{array}{c}255\\\\0\\\\0\\end{array}\\right)"))
+        assertTrue("pmatrix gone", !out.contains("pmatrix"))
+    }
 }

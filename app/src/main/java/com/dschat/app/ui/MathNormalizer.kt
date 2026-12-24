@@ -17,11 +17,16 @@ object MathNormalizer {
             if (inner.startsWith(" ") || inner.endsWith(" ")) m.value else "\$\$$inner\$\$"
         }
         s = rewriteColorCommands(s)
+        s = rewriteJLatexCompat(s)
+        s = rewriteMatrixEnvironments(s)
         s = wrapBareFormulaLines(s)
         return s
     }
 
-    private val MATH_BLOCK = Regex("\$\$[\\s\\S]*?\$\$")
+    // Kotlin 字符串里的 "\$" 只会得到裸的 $，在正则里被当成行尾锚点；
+    // 必须用 "\\$" 才是字面量 $。此前这里实际没匹配到 $$ 块，wrapBareFormulaLines
+    // 把多行公式的每一行又各包了一层 $$，导致真机上整页公式裸露。
+    private val MATH_BLOCK = Regex("\\$\\$[\\s\\S]*?\\$\\$")
     private val FORMULA_CMD = Regex("\\\\(fcolorbox|colorbox|textcolor|bgcolor|fgcolor|scalebox|boxed|frac|sqrt|sum|int|lim|begin|mathrm|mathbb|text|alpha|beta|gamma|theta|lambda|pi|sigma|omega|infty|partial|nabla|cdot|times|leq|geq|neq|approx|equiv|subset|cup|cap|forall|exists|rightarrow|leftarrow|Rightarrow|overline|underline|hat|bar|vec|dot)\\b")
     private val CJK = Regex("[一-鿿]")
 
@@ -61,6 +66,88 @@ object MathNormalizer {
         s = fixKatexColors(s)
         s = wrapBareFormulaLines(s)
         return s
+    }
+
+    /**
+     * 正文 KaTeX 渲染入口：把围栏代码块与行内代码整段保护起来，只对真正的 Markdown/LaTeX
+     * 运行 normalizeForKatex。否则代码里的 `$`、`\(`、`\\`、`\frac`、`\bgcolor` 容易被
+     * 当成公式改坏（正是之前“带 LaTeX 的代码块/模板排版异常”的来源）。
+     */
+    fun normalizePreservingCode(md: String): String = transformPreservingCode(md, ::normalize)
+
+    fun normalizeForKatexPreservingCode(md: String): String = transformPreservingCode(md, ::normalizeForKatex)
+
+    private fun transformPreservingCode(md: String, transform: (String) -> String): String {
+        val chunks = ArrayList<String>()
+        val mask = StringBuilder()
+        var i = 0
+        while (i < md.length) {
+            val lineStart = i == 0 || md[i - 1] == '\n'
+            if (lineStart) {
+                var indent = i
+                while (indent < md.length && md[indent] == ' ' && indent - i < 4) indent++
+                if ((md.startsWith("```", indent) || md.startsWith("~~~", indent))) {
+                    val marker = md[indent]
+                    var run = indent
+                    while (run < md.length && md[run] == marker) run++
+                    val fenceLen = run - indent
+                    var p = run
+                    if (p < md.length && md[p] == '\r') p++
+                    if (p < md.length && md[p] == '\n') p++
+                    var closeEnd = md.length
+                    while (p < md.length) {
+                        var ls = p
+                        while (ls < md.length && md[ls] == ' ') ls++
+                        var q = ls
+                        while (q < md.length && md[q] == marker) q++
+                        if (q - ls >= fenceLen) {
+                            var r = q
+                            while (r < md.length && md[r] != '\n') r++
+                            val tail = md.substring(q, r).trimEnd('\r', ' ', '\t')
+                            if (tail.isEmpty()) {
+                                closeEnd = if (r < md.length) r + 1 else r
+                                break
+                            }
+                        }
+                        val nl = md.indexOf('\n', p)
+                        if (nl < 0) { p = md.length; break }
+                        p = nl + 1
+                    }
+                    chunks += md.substring(i, closeEnd)
+                    mask.append("\uE000C").append(chunks.lastIndex).append("\uE001")
+                    i = closeEnd
+                    continue
+                }
+            }
+            if (md[i] == '`') {
+                var k = i
+                while (k < md.length && md[k] == '`') k++
+                val len = k - i
+                var p = k
+                var found = -1
+                while (p < md.length) {
+                    if (md[p] == '`') {
+                        var q = p
+                        while (q < md.length && md[q] == '`') q++
+                        if (q - p == len) { found = q; break }
+                        p = q
+                    } else p++
+                }
+                if (found > 0) {
+                    chunks += md.substring(i, found)
+                    mask.append("\uE000C").append(chunks.lastIndex).append("\uE001")
+                    i = found
+                    continue
+                }
+            }
+            mask.append(md[i])
+            i++
+        }
+        var normalized = transform(mask.toString())
+        for ((idx, chunk) in chunks.withIndex()) {
+            normalized = normalized.replace("\uE000C$idx\uE001", chunk)
+        }
+        return normalized
     }
 
     /** KaTeX 颜色需 #RRGGBB；把 colorbox/textcolor/fcolorbox 的裸 hex/[HTML] 颜色参数补 # */
@@ -192,9 +279,11 @@ object MathNormalizer {
         var c = raw.trim()
         val model = Regex("^\\[([a-zA-Z]+)]\\s*").find(c)
         if (model != null) {
-            val m = model.groupValues[1].lowercase()
+            val modelName = model.groupValues[1]
             c = c.substring(model.range.last + 1).trim().removeSurrounding("{", "}").trim()
-            when (m) {
+            // [rgb] 是 0–1 浮点，[RGB] 是 0–255 整数；之前 lowercase 后比较 "RGB" 分支永远不命中，
+            // 导致 [RGB]{128,0,128} 被当浮点截成 FF00FF（真机颜色游戏页里紫色方块变洋红）。
+            when (modelName) {
                 "rgb" -> {
                     val p = c.split(",").map { it.trim().toFloatOrNull() ?: 0f }
                     if (p.size >= 3) return p.take(3).joinToString("") { (it.coerceIn(0f, 1f) * 255).toInt().toString(16).padStart(2, '0') }.uppercase()
@@ -255,5 +344,78 @@ object MathNormalizer {
             }
         }
         return sb.toString()
+    }
+
+    /**
+     * JLatexMath 不支持/命名不同的几个常用命令，提前改成它认识的原生命令：
+     * \texttt -> \mathtt，\dfrac -> \frac，\blacksquare -> \rule，
+     * \color{name}{body} -> \fgcolor{#RRGGBB}{body}（正文里常见的按组上色写法）。
+     * 仅处理公式正文；代码块由 upper caller 先保护或用不到这条路径。
+     */
+    private fun rewriteJLatexCompat(s: String): String {
+        val sb = StringBuilder()
+        var i = 0
+        while (i < s.length) {
+            if (s[i] == '\\' && i + 1 < s.length && s[i + 1].isLetter()) {
+                val (cmd, next) = readCmd(s, i)
+                when (cmd) {
+                    "texttt" -> { sb.append("\\mathtt"); i = next; continue }
+                    "textbf" -> { sb.append("\\mathbf"); i = next; continue }
+                    "textit" -> { sb.append("\\mathit"); i = next; continue }
+                    "textsf" -> { sb.append("\\mathsf"); i = next; continue }
+                    "dfrac", "tfrac" -> { sb.append("\\frac"); i = next; continue }
+                    "blacksquare" -> { sb.append("\\rule{0.78em}{0.78em}"); i = next; continue }
+                    "color" -> {
+                        val parsed = readArgs(s, next, 1)
+                        if (parsed != null) {
+                            val (args, end) = parsed
+                            val body = readArgs(s, end, 1)
+                            if (body != null) {
+                                val (inner, bodyEnd) = body
+                                sb.append("\\fgcolor{").append(colorToHex(args[0])).append("}{")
+                                sb.append(rewriteJLatexCompat(inner[0])).append('}')
+                                i = bodyEnd
+                                continue
+                            }
+                        }
+                        sb.append('\\').append(cmd); i = next; continue
+                    }
+                    else -> { sb.append('\\').append(cmd); i = next; continue }
+                }
+            }
+            sb.append(s[i]); i++
+        }
+        return sb.toString()
+    }
+
+    /**
+     * JLatexMath 的分组矩阵写法用 array 环境最稳；模型常用 pmatrix/bmatrix 包裹多行向量。
+     * 这里把环境开始/结束替换为 \left(... \begin{array}{c} ... \end{array}\right) 等。
+     */
+    private fun rewriteMatrixEnvironments(s: String): String {
+        var out = s
+        val envs = mapOf(
+            "pmatrix" to ("\\left(" to "\\right)"),
+            "bmatrix" to ("\\left[" to "\\right]"),
+            "Bmatrix" to ("\\left\\{" to "\\right\\}"),
+            "vmatrix" to ("\\left|" to "\\right|"),
+            "Vmatrix" to ("\\left\\|" to "\\right\\|"),
+        )
+        for ((env, brackets) in envs) {
+            val begin = "\\begin{$env}"
+            val end = "\\end{$env}"
+            var from = 0
+            while (true) {
+                val start = out.indexOf(begin, from)
+                if (start < 0) break
+                val close = out.indexOf(end, start + begin.length)
+                if (close < 0) break
+                val body = out.substring(start + begin.length, close)
+                val replacement = brackets.first + "\\begin{array}{c}" + body + "\\end{array}" + brackets.second
+                out = out.replaceRange(start, close + end.length, replacement)
+                from = start + replacement.length
+            }
+        }
+        return out
     }
 }

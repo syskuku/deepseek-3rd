@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>DeepSeek(3rd) — 不止一种模型，也不止一种样子</title>
-  <meta name="description" content="DeepSeek(3rd) v0.8.5：不止一种模型，也不止一种样子。8 家模型服务商、4 档主题、6 种强调色与 11 款角色图标；Miuix 玻璃界面，聊天背景、输入框与侧边栏高度可自定义。非官方 Android 客户端，数据留在设备里。">
+  <meta name="description" content="DeepSeek(3rd) v0.8.8：不止一种模型，也不止一种样子。8 家模型服务商、4 档主题、6 种强调色与 11 款角色图标；Miuix 玻璃界面，聊天背景、输入框与侧边栏高度可自定义。非官方 Android 客户端，数据留在设备里。">
   <link rel="icon" type="image/webp" href="assets/icons/icon-0.webp">
   <link rel="stylesheet" href="assets/site.css">
 </head>
@@ -18,16 +18,16 @@
 </svg>
 
 <header class="topbar">
-  <a class="brand" href="#top" aria-label="DeepSeek(3rd) v0.8.5，回到顶部">
+  <a class="brand" href="#top" aria-label="DeepSeek(3rd) v0.8.8，回到顶部">
     <img src="assets/icons/icon-0.webp" alt="DeepSeek(3rd) 当前图标：小鲸鱼">
     <span>DeepSeek(3rd)</span>
-    <span class="brand-ver">v0.8.5</span>
+    <span class="brand-ver">v0.8.8</span>
   </a>
   <nav class="topnav" aria-label="页内导航">
     <a href="characters.html">角色图鉴</a>
     <a href="customize.html">自定义</a>
     <a href="#features">功能</a>
-    <a href="#new">0.8.5</a>
+    <a href="#new">0.8.8</a>
     <a href="#download">下载</a>
     <a href="#faq">问答</a>
     <a href="https://github.com/syskuku/deepseek-3rd" class="topnav-ext" target="_blank" rel="noopener">GitHub ↗</a>
@@ -44,13 +44,13 @@
       <li><a href="#custom" data-toc="custom"><span class="toc-n">01</span>自定义</a></li>
       <li><a href="#why" data-toc="why"><span class="toc-n">02</span>为什么</a></li>
       <li><a href="#features" data-toc="features"><span class="toc-n">03</span>功能</a></li>
-      <li><a href="#new" data-toc="new"><span class="toc-n">04</span>0.8.5 新版</a></li>
+      <li><a href="#new" data-toc="new"><span class="toc-n">04</span>0.8.8 新版</a></li>
       <li><a href="#download" data-toc="download"><span class="toc-n">05</span>下载</a></li>
       <li><a href="#roadmap" data-toc="roadmap"><span class="toc-n">06</span>下一步</a></li>
       <li><a href="#faq" data-toc="faq"><span class="toc-n">07</span>问答</a></li>
     </ol>
     <div class="toc-foot">
-      <b>v0.8.5</b>
+      <b>v0.8.8</b>
       2026.12.24<br>
       Android · Kotlin<br>
       MIT · 非官方客户端
@@ -63,7 +63,7 @@
     <header class="hero" id="overview" aria-labelledby="hero-title">
       <div class="hero-top">
         <div class="hero-copy">
-          <div class="eyebrow"><span class="live-dot"></span>DeepSeek(3rd) · Android · v0.8.5</div>
+          <div class="eyebrow"><span class="live-dot"></span>DeepSeek(3rd) · Android · v0.8.8</div>
           <h1 id="hero-title">不止一种模型，<br>也不止<span class="blue">一种样子。</span></h1>
           <p class="hero-lede">8 家模型服务商、4 档主题、6 种强调色、11 款桌面图标。<strong>用自己的 API Key 直连所选模型，</strong>把玻璃界面、背景和字体，<strong>调成你的样子。</strong></p>
           <div class="hero-actions">
@@ -85,8 +85,8 @@
           <span class="hero-chip chip-b">8 家模型服务商</span>
           <span class="hero-chip chip-c">11 款角色图标</span>
           <figure class="hero-shot hero-shot--real" id="heroShot" role="button" tabindex="0" aria-label="真机聊天首页截图；点击切换为有自定义背景的截图" aria-pressed="false" title="点击切换：有自定义背景版">
-        <span class="stamp">v0.8.5 · 真机</span>
-        <img class="hero-real" id="heroShotImg" src="assets/shots/home-plain.webp" width="720" height="1607" alt="DeepSeek(3rd) 0.8.5 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框" loading="eager" decoding="async">
+        <span class="stamp">v0.8.8 · 真机</span>
+        <img class="hero-real" id="heroShotImg" src="assets/shots/home-plain.webp" width="720" height="1607" alt="DeepSeek(3rd) 0.8.8 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框" loading="eager" decoding="async">
         <figcaption><span class="live-dot"></span><span id="heroShotCaption">真机截图 · 极简首页</span><span class="hero-swap" id="heroSwap">↻ 点击切换 · 自定义版</span></figcaption>
       </figure>
         </div>
@@ -219,7 +219,7 @@
           <div class="feat-ico" aria-hidden="true">◐</div>
           <h3>Miuix 玻璃界面</h3>
           <p>玻璃顶栏与按钮、玻璃弹出菜单、对话框、底部面板、标签栏和输入框；上滑收起后顶栏带渐进模糊。</p>
-          <span class="tag">0.8.5 · Miuix 0.9.5</span>
+          <span class="tag">0.8.8 · Miuix 0.9.5</span>
         </div>
         <div class="feat">
           <div class="feat-ico" aria-hidden="true">▦</div>
@@ -247,41 +247,41 @@
         </div>
         <div class="feat">
           <div class="feat-ico" aria-hidden="true">∑</div>
-          <h3>KaTeX 公式 · Mermaid 图表</h3>
-          <p>公式与图表在回复内离线渲染；复杂公式方言、颜色和基线做了适配，长图也可点击全屏滚动查看。</p>
-          <span class="tag">离线渲染</span>
+          <h3>原生 LaTeX · 代码块复制</h3>
+          <p>LaTeX 公式与 Markdown 全部原生渲染，不依赖 WebView；表格、任务列表与引用等扩展语法一并支持，围栏代码块可一键复制原文。</p>
+          <span class="tag">原生渲染</span>
         </div>
       </div>
     </section>
 
     <!-- WHAT'S NEW -->
     <section class="sec reveal" id="new" aria-labelledby="h-new">
-      <div class="sec-kicker">04 / 0.8.5 新版</div>
-      <h2 id="h-new">这一版，<br>把界面和选择权一起交给你。</h2>
-      <p class="sec-lede">0.8.5 已发布。玻璃不只是装饰，它贯穿顶栏、弹出菜单、对话框与输入框；而指挥它的，始终是你。</p>
+      <div class="sec-kicker">04 / 0.8.8 新版</div>
+      <h2 id="h-new">这一版，<br>让每次出现都更顺。</h2>
+      <p class="sec-lede">0.8.8 已发布。开场多了一秒仪式感，最后一屏换成整屏消散；回到底层，Markdown 与 LaTeX 的每次渲染也更稳。</p>
 
       <div class="new-grid">
         <div class="pcard">
-          <span class="pnum">01 / GLASS UI</span>
-          <h3>整套 Miuix 玻璃语言</h3>
-          <p>顶栏按钮只在内容上滑收起后浮起；<strong>渐进模糊</strong>从顶到底过渡。顶部「更多」菜单、模型选择器、思考等级、对话框、底部面板与检查更新窗口，都换成了 Miuix 官方玻璃组件。</p>
+          <span class="pnum">01 / OPENING</span>
+          <h3>开场，才有仪式感</h3>
+          <p>图标与 <strong>DeepSeek(3rd)</strong> 从模糊里淡入，整屏内容随后从下方连续升起。首次启动才有这一次完整的品牌入场。</p>
           <div class="spacer"></div>
           <div class="swatches" aria-label="主题强调色预览：蓝、紫、绿、橙、粉、青"><i></i><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <div class="pcard">
-          <span class="pnum">02 / MODELS &amp; SEARCH</span>
-          <h3>模型、思考、搜索，一个入口</h3>
-          <p>模型按钮移到底部输入区，点开就是玻璃选择面板：搜索、刷新、切换服务商与思考等级。第三方模型同样会直接收到真实的搜索工具定义。</p>
+          <span class="pnum">02 / NATIVE MARKDOWN</span>
+          <h3>原生渲染，稳稳接住每段回复</h3>
+          <p>正文和思考区改用原生 Markwon 与 JLatexMath，不再创建 WebView。多行公式、矩阵、颜色命令、表格、任务列表、引用与嵌套列表都能稳定排版。</p>
         </div>
         <div class="pcard">
-          <span class="pnum">03 / YOUR HOME</span>
-          <h3>首页、图标、背景，由你决定</h3>
-          <p>系统 / 浅色 / 深色 / 纯黑主题与六种强调色，字体可下载 MiSans；角色桌面图标自适应取边；背景蒙版不透明度与模糊各自独立调节。</p>
+          <span class="pnum">03 / COPY</span>
+          <h3>代码块，一键带走</h3>
+          <p>围栏代码块带语言标签与原生「复制」按钮，完整原文直接写入系统剪贴板；代码里的 <code>$</code>、反斜杠与 LaTeX 命令保持原样。</p>
         </div>
         <div class="pcard">
-          <span class="pnum">04 / UPDATE</span>
-          <h3>检查更新，每次都给你回应</h3>
-          <p>点「检查更新」必定有结果：检查中、已是最新版本、发现新版本，都用同一套玻璃弹窗呈现。更新优先国内云，GitHub 兜底。</p>
+          <span class="pnum">04 / FINISH</span>
+          <h3>从「开始使用」到首页，整屏消散</h3>
+          <p>最后一屏点击后，内容与按钮一起模糊淡出、轻轻缩小，聊天首页在下方浮现。更新后的回放也会保留主题、字体、图标与已填写的 Key，无需重填。</p>
         </div>
       </div>
     </section>
@@ -295,30 +295,30 @@
       <div class="dl-card">
         <img src="assets/icons/icon-0.webp" alt="DeepSeek(3rd) 当前图标：小鲸鱼">
         <div class="dl-meta">
-          <h3>DeepSeek(3rd) <span class="ver">v0.8.5</span></h3>
-          <p>Android 客户端 · 2026-12-24 发布 · Miuix 玻璃界面、多模型服务商、联网搜索与个性化。</p>
-          <div class="facts"><span>📦 13,919,035 字节（约 13.9 MB）</span><span>Android 8.0+ · minSdk 26</span><span>targetSdk 35</span><span>国内云下载</span></div>
-          <div class="hash"><b>SHA-256</b> 0be514bce446d7ddc7550cfd45522758c60a9a3ce7bc0413fc33cef0b08bb67a</div>
+          <h3>DeepSeek(3rd) <span class="ver">v0.8.8</span></h3>
+          <p>Android 客户端 · 2026-12-25 发布 · Miuix 玻璃界面、多模型服务商、联网搜索与个性化。</p>
+          <div class="facts"><span>📦 13,374,655 字节（约 13.4 MB）</span><span>Android 8.0+ · minSdk 26</span><span>targetSdk 35</span><span>国内云下载</span></div>
+          <div class="hash"><b>SHA-256</b> 35336fc21790e6432de07e79049b29397eb560aa631e44169f45d29ee5cebe84</div>
         </div>
         <div class="dl-actions">
-          <a class="btn btn-primary" href="https://ds.imikufans.com/DeepSeek-3rd-v0.8.5.apk">↓&nbsp; 高速下载（国内云）</a>
-          <a class="btn btn-secondary" href="https://github.com/syskuku/deepseek-3rd/releases/download/v0.8.5/DeepSeek-3rd-v0.8.5.apk">GitHub 下载</a>
-          <a class="btn btn-secondary" href="https://github.com/syskuku/deepseek-3rd/releases/tag/v0.8.5" target="_blank" rel="noopener">Release 说明</a>
+          <a class="btn btn-primary" href="https://ds.imikufans.com/DeepSeek-3rd-v0.8.8.apk">↓&nbsp; 高速下载（国内云）</a>
+          <a class="btn btn-secondary" href="https://github.com/syskuku/deepseek-3rd/releases/download/v0.8.8/DeepSeek-3rd-v0.8.8.apk">GitHub 下载</a>
+          <a class="btn btn-secondary" href="https://github.com/syskuku/deepseek-3rd/releases/tag/v0.8.8" target="_blank" rel="noopener">Release 说明</a>
         </div>
       </div>
-      <p class="dl-note">v0.8.5 已发布，可覆盖升级；应用内更新优先走国内云，GitHub 作为备用。</p>
+      <p class="dl-note">v0.8.8 已发布，可覆盖升级；应用内更新优先走国内云，GitHub 作为备用。</p>
     </section>
 
     <!-- ROADMAP -->
     <section class="sec reveal" id="roadmap" aria-labelledby="h-roadmap">
       <div class="sec-kicker">06 / 下一步</div>
       <h2 id="h-roadmap">接下来要做什么</h2>
-      <p class="sec-lede">0.8.5 已发布；账号同步仍是长期重点，让对话在多台设备间流动，同时不经过我们的服务器。</p>
+      <p class="sec-lede">0.8.8 已发布；账号同步仍是长期重点，让对话在多台设备间流动，同时不经过我们的服务器。</p>
 
       <div class="road">
         <div class="road-item">
           <div class="ri" aria-hidden="true">✓</div>
-          <div><h3>0.8.5 · Miuix 玻璃界面、多服务商与个性化</h3><p>已发布：玻璃顶栏与弹层 · 多模型服务商 · 模型与思考等级 · 背景与图标外观 · 应用内检查更新</p></div>
+          <div><h3>0.8.8 · Miuix 玻璃界面、多服务商与个性化</h3><p>已发布：玻璃顶栏与弹层 · 多模型服务商 · 模型与思考等级 · 背景与图标外观 · 应用内检查更新</p></div>
           <span class="st done">已发布</span>
         </div>
         <div class="road-item">
@@ -352,7 +352,7 @@
         </details>
         <details>
           <summary>我的 Key 和对话安全吗？</summary>
-          <div class="a">Key 存于 Android Keystore 支持的加密存储（EncryptedSharedPreferences），对话保存在应用私有目录，卸载即清除。应用不收集数据，不接入统计 SDK。当前 v0.8.5 的请求直连你选择的模型服务商，不经过我们的服务器。源码公开可审计。</div>
+          <div class="a">Key 存于 Android Keystore 支持的加密存储（EncryptedSharedPreferences），对话保存在应用私有目录，卸载即清除。应用不收集数据，不接入统计 SDK。当前 v0.8.8 的请求直连你选择的模型服务商，不经过我们的服务器。源码公开可审计。</div>
         </details>
         <details>
           <summary>和 DeepSeek 官方是什么关系？</summary>
@@ -363,8 +363,8 @@
           <div class="a">官方客户端对创建超过 7 天的长对话设有续聊期限。API 侧并没有这项产品限制——只要请求的上下文在模型窗口内，任意时间的对话都能继续。本客户端走 API，并支持导入官方历史 ZIP 后接着聊。</div>
         </details>
         <details>
-          <summary>为什么安装包约 13.9 MB？有 iOS 版吗？</summary>
-          <div class="a">原生 Kotlin + Jetpack Compose，无 WebView 壳、无跨平台运行时；R8 压缩后约 13.9 MB（含 Mermaid 图表引擎、KaTeX 公式资源与 Miuix 玻璃界面所需依赖）。iOS 版暂无计划，欢迎社区 fork。</div>
+          <summary>为什么安装包约 13.4 MB？有 iOS 版吗？</summary>
+          <div class="a">原生 Kotlin + Jetpack Compose，无 WebView 壳、无跨平台运行时；R8 压缩后约 13.4 MB（含原生 LaTeX 公式渲染与 Miuix 玻璃界面所需依赖）。iOS 版暂无计划，欢迎社区 fork。</div>
         </details>
         <details>
           <summary>免费吗？</summary>
@@ -400,8 +400,8 @@
       var heroSwap = document.getElementById('heroSwap');
       var heroPlainSrc = 'assets/shots/home-plain.webp';
       var heroCustomSrc = 'assets/shots/home-background.webp';
-      var heroPlainAlt = 'DeepSeek(3rd) 0.8.5 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框';
-      var heroCustomAlt = 'DeepSeek(3rd) 0.8.5 真机聊天首页（有自定义背景）：模糊壁纸、磨砂输入框与蓝色小鲸鱼标识';
+      var heroPlainAlt = 'DeepSeek(3rd) 0.8.8 真机聊天首页：蓝色小鲸鱼标识、中午问候语、智能搜索与输入框';
+      var heroCustomAlt = 'DeepSeek(3rd) 0.8.8 真机聊天首页（有自定义背景）：模糊壁纸、磨砂输入框与蓝色小鲸鱼标识';
       var heroCustom = false;
       var heroPreload = new Image(); heroPreload.src = heroCustomSrc;
       function toggleHeroShot() {

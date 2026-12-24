@@ -19,7 +19,7 @@ enum class AiProvider(
     ),
     XIAOMI(
         "xiaomi", "小米 MiMo", "https://api.xiaomimimo.com/v1", "https://api.xiaomimimo.com/v1/models",
-        "https://platform.xiaomimimo.com", "mimo-v2.6-flash", ProviderProtocol.OPENAI_CHAT,
+        "https://mimo.mi.com/platform/console/api-keys", "mimo-v2.6-flash", ProviderProtocol.OPENAI_CHAT,
         "OpenAI 兼容接口 · 小米官方开放平台",
     ),
     OPENROUTER(
@@ -34,17 +34,17 @@ enum class AiProvider(
     ),
     OPENCODE_GO(
         "opencode_go", "OpenCode Go", "https://opencode.ai/inference/go/openai/v1",
-        "https://opencode.ai/inference/go/v1/models", "https://opencode.ai/docs/go/",
+        "https://opencode.ai/inference/go/v1/models", "https://opencode.ai/console",
         "deepseek-v4.1-flash", ProviderProtocol.OPENAI_CHAT, "OpenAI 兼容接口 · OpenCode Go 订阅",
     ),
     OPENCODE_ZEN(
         "opencode_zen", "OpenCode Zen", "https://opencode.ai/inference/openai/v1",
-        "https://opencode.ai/inference/v1/models", "https://opencode.ai/docs/zen/",
+        "https://opencode.ai/inference/v1/models", "https://opencode.ai/console",
         "deepseek-v4.1-flash", ProviderProtocol.OPENAI_CHAT, "OpenAI 兼容接口 · OpenCode Zen 按量计费",
     ),
     COMMAND_CODE(
         "command_code", "Command Code", "https://api.commandcode.ai/provider/v1",
-        "https://api.commandcode.ai/provider/v1/models", "https://commandcode.ai/docs/provider",
+        "https://api.commandcode.ai/provider/v1/models", "https://commandcode.ai/zh/studio",
         "deepseek/deepseek-v4-flash", ProviderProtocol.COMMAND_CODE,
         "OpenAI / Responses / Anthropic 兼容接口 · Claude 走 Messages",
     ),

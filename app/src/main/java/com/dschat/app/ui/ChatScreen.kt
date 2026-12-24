@@ -448,6 +448,9 @@ fun ChatScreen(vm: ChatViewModel, onOpenSettings: () -> Unit, screenActive: Bool
     var backPreview by remember { mutableStateOf(0f) }
     var backgroundBounds by remember { mutableStateOf(Rect.Zero) }
     val glassBackdrop = rememberLayerBackdrop()
+    // 抽屉自己的一层：会话行「更多」菜单玻璃采样抽屉内容（而不是聊天首页），
+    // 才能和其它 GlassPopup 菜单一样呈现“浮在背后的内容之上”的透明磨砂质感。
+    val drawerBackdrop = rememberLayerBackdrop()
     var topBarBounds by remember { mutableStateOf(Rect.Zero) }
     // 顶栏最大展开高度（像素）：内容用同样的顶部留白与旧布局一致，
     // 同时可滚动内容仍从屏幕顶部开始排布，滚动时会穿过玻璃顶栏下方。
@@ -1000,7 +1003,7 @@ fun ChatScreen(vm: ChatViewModel, onOpenSettings: () -> Unit, screenActive: Bool
             visible = drawerOpen,
             enter = slideInHorizontally { -it },
             exit = slideOutHorizontally { -it },
-            modifier = Modifier.align(Alignment.CenterStart),
+            modifier = Modifier.align(Alignment.CenterStart).layerBackdrop(drawerBackdrop),
         ) {
             Surface(
                 modifier = Modifier.fillMaxHeight().width(300.dp),
@@ -1057,12 +1060,14 @@ fun ChatScreen(vm: ChatViewModel, onOpenSettings: () -> Unit, screenActive: Bool
 
         // 侧栏会话行的“更多”菜单：GlassPopup 放在页面根 Box（抽屉之外、之上），
         // 用点击时测得的按钮窗口坐标对齐，避免被 300dp 抽屉裁切/滑动变换带偏。
+        // 采样刚录制好的 drawerBackdrop：菜单底下直接是生成的侧栏/会话行，
+        // 与顶栏菜单使用同一套 Miuix GlassPopup 材质与圆角，但不会把聊天背景错采样进来。
         val menuRequest = sessionMenu
         GlassPopup(
             show = menuRequest != null,
             onDismissRequest = { sessionMenu = null },
             anchorBounds = menuRequest?.anchor ?: Rect.Zero,
-            backdrop = LocalAppBackdrop.current,
+            backdrop = drawerBackdrop,
             sizing = GlassPopupSizing(minWidth = 196.dp, maxWidth = 260.dp, maxHeight = 300.dp),
         ) {
             if (menuRequest != null) {
