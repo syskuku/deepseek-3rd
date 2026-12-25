@@ -4,13 +4,13 @@
 
 > ⚠️ 本项目为社区第三方移植，与 DeepSeek 官方无关。应用内「设置 → 关于与开源许可」包含完整归属与许可声明。
 
-**官网：<https://deepseek3rd.systemzhang123.workers.dev>**
+**官网：<https://ds.imikufans.com>**
 
 <p align="center">
-  <a href="https://deepseek3rd.systemzhang123.workers.dev/"><img src="docs/assets/readme/05_OpenSource_Split.webp" alt="DeepSeek(3rd) v0.8.8：开源、Kotlin + Jetpack Compose 原生的 DeepSeek Android 客户端" width="100%"></a>
+  <a href="https://ds.imikufans.com/"><img src="docs/assets/readme/05_OpenSource_Split.webp" alt="DeepSeek(3rd) v0.8.8：开源、Kotlin + Jetpack Compose 原生的 DeepSeek Android 客户端" width="100%"></a>
 </p>
 <p align="center">
-  <a href="https://deepseek3rd.systemzhang123.workers.dev/customize"><img src="docs/assets/readme/02_Customize_Glass.webp" alt="把 DeepSeek 调成你的样子：聊天背景蒙版、输入框、侧边栏与玻璃磨砂外观自定义" width="100%"></a>
+  <a href="https://ds.imikufans.com/customize"><img src="docs/assets/readme/02_Customize_Glass.webp" alt="把 DeepSeek 调成你的样子：聊天背景蒙版、输入框、侧边栏与玻璃磨砂外观自定义" width="100%"></a>
 </p>
 
 ## 功能
