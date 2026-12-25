@@ -4,6 +4,15 @@
 
 > ⚠️ 本项目为社区第三方移植，与 DeepSeek 官方无关。应用内「设置 → 关于与开源许可」包含完整归属与许可声明。
 
+**官网：<https://deepseek3rd.systemzhang123.workers.dev>**
+
+<p align="center">
+  <a href="https://deepseek3rd.systemzhang123.workers.dev/"><img src="docs/assets/readme/05_OpenSource_Split.webp" alt="DeepSeek(3rd) v0.8.8：开源、Kotlin + Jetpack Compose 原生的 DeepSeek Android 客户端" width="100%"></a>
+</p>
+<p align="center">
+  <a href="https://deepseek3rd.systemzhang123.workers.dev/customize"><img src="docs/assets/readme/02_Customize_Glass.webp" alt="把 DeepSeek 调成你的样子：聊天背景蒙版、输入框、侧边栏与玻璃磨砂外观自定义" width="100%"></a>
+</p>
+
 ## 功能
 
 - **首次启动引导填入 API Key**：通过 `GET /models` 免费校验后保存（Android Keystore 加密存储，`EncryptedSharedPreferences`）
